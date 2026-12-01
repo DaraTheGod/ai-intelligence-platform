@@ -4,7 +4,7 @@ Claude Code should update this file after every approved implementation task.
 
 ## Status
 - Phase: 1, Data Foundation (plan revision 2 approved 2026-12-01)
-- Implementation: slices 1–3 of 11 complete (foundation, schema, sync engine). Schema approved.
+- Implementation: slices 1–4 of 11 complete (foundation, schema, sync engine, OpenRouter providers/models). No real catalogue data imported yet.
 - Last updated: 2026-12-01
 
 ## Completed
@@ -160,10 +160,40 @@ Claude Code should update this file after every approved implementation task.
   - `cmd /c "...\mvnw.cmd -B -ntp verify"` → exit code 0, **unit 56/56, integration 43/43, BUILD SUCCESS**. Three consistent runs.
 - Test-tooling note: PowerShell can report exit code 255 when Maven writes warnings to stderr, even when the build succeeds. The reliable check is to run through `cmd` with a log file and read the exit code and `BUILD SUCCESS`.
 
+## 2026-12-01: First push done by owner
+- The owner ran `git push -u origin main`; remote `main` = `6f4a2d1`.
+
+## 2026-12-01: Slice 4 complete (OpenRouter providers + models jobs; fake server only, no real calls)
+- Real-data analysis of the anonymous samples (scratch folder, not in the repo):
+  - 734 models: 28 aliases (`~…`; `alias_target` is an object `{name, slug}`; 25/28 targets listed)
+  - 20 `:free` and 99 `:batch` offerings; 14 offerings whose plain id is not listed
+  - 9 ids with "-1" (variable) prices; modality words also include `speech`, `transcription`, `rerank`, `decisions`
+  - one model has `hugging_face_id: ""`
+  - 124 providers
+- New code:
+  - `catalogue/CatalogueWriteRepository`: source-independent, idempotent upserts for organizations, providers, models, variants and external ids, plus modality replace and not-seen marking. Updates only on `IS DISTINCT FROM`; null input never erases another source's value; an existing external id is never silently re-pointed (a conflict becomes a run warning, P-12).
+  - `integrations/openrouter/`:
+    - `OpenRouterProperties`, `OpenRouterClient` (anonymous GET; follows `links.next`; page limit; loop guard)
+    - `OpenRouterModelId` (author/slug, `:offering`, `~alias`)
+    - `OpenRouterNormalizer` (pure rules: router = author `openrouter` or a "-1" price; exact " (free)/(batch)" suffix removal; unknown modality → `other` + raw word; empty string = not stated; model claim field map; normalization version 1)
+    - `OpenRouterProvidersJob`, `OpenRouterModelsJob` (fixed order: models → offerings → aliases; one transaction per item; one representative offering creates an unlisted base model; unlisted alias target → skipped `ALIAS_TARGET_NOT_LISTED`, no model invented; dry run = read-only preview + report)
+  - `SourceRecordWriter.preview()` for dry runs
+  - `application.yml`: `app.sources.openrouter.base-url`, `max-pages`
+- Design notes:
+  - Prices are not taken from `/models`; they come from endpoints in slice 5.
+  - `created` is stored as claim `openrouter_listed_at`, not as a release date.
+  - Not-seen marking is skipped when any item failed, to avoid false "disappeared" flags.
+  - **Modality key limitation:** two unknown words in the same direction would collide on the `model_modalities` primary key. This does not occur in today's data (checked). If it ever happens, it becomes a run warning; the word is still kept in the `architecture` claim and the raw record. A V8 key change will be proposed to the owner if needed. **No schema change was made.**
+- Fixtures: `backend/src/test/resources/fixtures/openrouter/models_small.json` (11 representative real models; descriptions shortened; real `benchmarks` removed; one obviously FAKE `artificial_analysis` value added only to test removal) and `providers_small.json` (5 providers).
+- Tests:
+  - new unit tests: `OpenRouterModelIdTest` 11, `OpenRouterNormalizerTest` 6
+  - new integration test `OpenRouterCatalogueSyncIT` 10: idempotency (0 new rows, 10 unchanged on the 2nd run), offerings/aliases/routers, modalities, no Artificial Analysis data stored, empty HF id = unknown, change → updated + claim history, disappeared → not_seen, dry run writes nothing, upstream 503 → failed with a safe summary, `links.next` pagination
+  - `cmd /c "...\mvnw.cmd -B -ntp verify"` → exit code 0, **unit 73/73, integration 53/53, BUILD SUCCESS**
+
 ## Current blockers (as of 2026-12-01, end of slice 1)
 - None for slice 2.
 - Not blocking: the Artificial Analysis Data Platform Terms PDF could not be machine-read (a manual read is only needed before any reuse decision).
 - Before any public release: review OpenRouter's data-reuse terms (DECISIONS #33).
 
 ## Next action
-Slice 4: OpenRouter providers + models jobs (fixtures only in tests; no real calls until the slice 5 review stop).
+Slice 5: OpenRouter endpoints + prices job (fixtures only), then the ⏸ **slice 5 review stop: first real anonymous OpenRouter sync with the owner watching**.

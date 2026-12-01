@@ -1,0 +1,58 @@
+{
+ "data": [
+  {
+   "name": "ParetoAlpha",
+   "slug": "pareto-alpha",
+   "privacy_policy_url": "https://paretoalphainference.com/privacy",
+   "terms_of_service_url": "https://paretoalphainference.com/terms",
+   "status_page_url": null,
+   "headquarters": "US",
+   "datacenters": [
+    "US"
+   ]
+  },
+  {
+   "name": "Ionstream",
+   "slug": "ionstream",
+   "privacy_policy_url": "https://ionstream.ai/privacy-policy/",
+   "terms_of_service_url": "https://ionstream.ai/terms-and-conditions/",
+   "status_page_url": null,
+   "headquarters": "US",
+   "datacenters": [
+    "US"
+   ]
+  },
+  {
+   "name": "Reka",
+   "slug": "reka",
+   "privacy_policy_url": "https://reka.ai/legal/privacy-policy",
+   "terms_of_service_url": "https://reka.ai/legal/terms-of-use",
+   "status_page_url": null,
+   "headquarters": null,
+   "datacenters": []
+  },
+  {
+   "name": "Alibaba",
+   "slug": "alibaba",
+   "privacy_policy_url": "https://www.alibabacloud.com/help/en/legal/latest/alibaba-cloud-international-website-privacy-policy",
+   "terms_of_service_url": "https://www.alibabacloud.com/help/en/legal/latest/alibaba-cloud-international-website-product-terms-of-service-v-3-8-0",
+   "status_page_url": "https://status.alibabacloud.com/",
+   "headquarters": "SG",
+   "datacenters": [
+    "SG",
+    "CN"
+   ]
+  },
+  {
+   "name": "Moonshot AI",
+   "slug": "moonshotai",
+   "privacy_policy_url": "https://platform.moonshot.ai/docs/agreement/userprivacy",
+   "terms_of_service_url": "https://platform.moonshot.ai/docs/agreement/modeluse",
+   "status_page_url": null,
+   "headquarters": "SG",
+   "datacenters": [
+    "SG"
+   ]
+  }
+ ]
+}

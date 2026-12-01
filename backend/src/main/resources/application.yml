@@ -47,6 +47,11 @@ app:
     initial-backoff: 1s
     jitter: 0.2
     max-retry-wait: 60s
+  sources:
+    openrouter:
+      # Phase 1: anonymous, free catalogue GET requests only (no API key).
+      base-url: https://openrouter.ai/api/v1
+      max-pages: 50
   sync:
     # Background threads for sync jobs. Only one run per (source, job) at a time (database rule).
     executor-threads: 2

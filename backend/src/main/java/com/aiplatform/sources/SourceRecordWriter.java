@@ -87,6 +87,20 @@ public class SourceRecordWriter {
 		return new StoredRecord(row.id(), WriteOutcome.UPDATED, hash);
 	}
 
+	/**
+	 * Dry run: what {@link #upsert} WOULD do, without writing anything (INSERTED / UPDATED / UNCHANGED).
+	 */
+	public WriteOutcome preview(UUID sourceId, String recordType, String externalId, JsonNode payload) {
+		String hash = CanonicalJson.sha256(PayloadSanitizer.sanitize(payload).payload());
+		return jdbc.sql("""
+				SELECT payload_hash FROM source_records
+				WHERE source_id = ? AND record_type = ? AND external_id_normalized = ?""")
+			.params(sourceId, recordType, normalize(externalId))
+			.query(String.class).optional()
+			.map(stored -> stored.equals(hash) ? WriteOutcome.UNCHANGED : WriteOutcome.UPDATED)
+			.orElse(WriteOutcome.INSERTED);
+	}
+
 	/** Links a stored record to the external identifier it describes (set during identity resolution). */
 	public void linkExternalId(UUID sourceRecordId, UUID externalIdId) {
 		jdbc.sql("UPDATE source_records SET external_ref_id = ? WHERE id = ?").params(externalIdId, sourceRecordId).update();
