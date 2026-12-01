@@ -76,6 +76,11 @@
 38. **Attribution:** keep the `Co-Authored-By: Claude …` trailer in commits. Existing commits are not rewritten.
 39. **Working mode:** Claude continues autonomously (implement, test, fix, commit completed slices) and asks only for approvals, credentials or genuine decisions. No unapproved paid services, installations or scope changes. Review stops remain.
 
+## Approved by the product owner: round 5 (2026-12-01)
+40. **P-14 approved:** migration V8 adds `endpoint_prices.tier_conditions` (JSONB). Time-of-day conditions (`utc_start`, `utc_end`, `utc_days`, …) are stored **exactly as received and not interpreted** while their meaning is undocumented. The condition becomes part of the one-current-price rule. Tests required.
+41. **Phase 1 scope stays as approved.** Continue with slice 7. Phase 2 must not start, and existing decisions must not change, without owner approval.
+42. **Required before Phase 1 finishes (for owner review):** a complete *Artificial Analysis-inspired feature gap analysis* and a *revised six-phase implementation roadmap*. They must cover automated data sources, synchronization, benchmark evaluations, performance testing, intelligence scoring, historical data and dashboard updates. Planning documents only; no implementation.
+
 ## Decisions Claude must not make silently
 - Authentication provider and deployment model.
 - Whether user accounts are required in the first MVP.
@@ -103,4 +108,4 @@
 - **P-5 First evaluation framework.** Inspect AI for Phase 4. Ragas for the RAG module, lm-eval for vLLM. DeepEval is not used initially.
 - **P-9 Background jobs.** A PostgreSQL-backed job table (no Redis or broker) when Phase 4 needs it. Phase 1 uses an in-process background executor.
 - P-11, P-12 and P-13 are approved: see items 29–31.
-- **P-14 Time-of-day price tiers (proposed 2026-12-01, from the first real sync).** Migration V8 adds a nullable `endpoint_prices.tier_conditions` JSONB column (original `utc_start`/`utc_end`/`utc_days` values, uninterpreted) and includes it in the one-current-price rule. 31 such tiers currently stay only in the raw records. See `docs/reports/2026-12-01_openrouter_first_sync.md` §6.
+- **P-14: approved (item 40).** Original proposal: time-of-day price tiers (proposed 2026-12-01, from the first real sync). Migration V8 adds a nullable `endpoint_prices.tier_conditions` JSONB column (original `utc_start`/`utc_end`/`utc_days` values, uninterpreted) and includes it in the one-current-price rule. 31 such tiers currently stay only in the raw records. See `docs/reports/2026-12-01_openrouter_first_sync.md` §6.

@@ -34,7 +34,7 @@ class SchemaMigrationIT {
 				SELECT version FROM flyway_schema_history
 				WHERE success AND version IS NOT NULL ORDER BY installed_rank""")
 			.query(String.class).list();
-		assertThat(versions).containsExactly("1", "2", "3", "4", "5", "6", "7");
+		assertThat(versions).containsExactly("1", "2", "3", "4", "5", "6", "7", "8");
 		Integer failed = jdbc.sql("SELECT count(*) FROM flyway_schema_history WHERE NOT success")
 			.query(Integer.class).single();
 		assertThat(failed).isZero();

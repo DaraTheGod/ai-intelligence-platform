@@ -286,6 +286,23 @@ class SchemaConstraintsIT {
 		}
 
 		@Test
+		void timeConditionsArePartOfTheOneCurrentPriceRule() {   // V8 (P-14)
+			UUID e = insertEndpoint(insertModel("a/b"), "prov/fp8");
+			String sql = """
+					INSERT INTO endpoint_prices (endpoint_id, component, component_raw, unit, amount, raw_value, tier_conditions, valid_from)
+					VALUES (?, 'prompt', 'prompt', 'per_token', 0.000001, '0.000001', ?::jsonb, now())""";
+			jdbc.sql(sql).params(e, null).update();
+			jdbc.sql(sql).params(e, "{\"utc_start\":1400,\"utc_end\":0}").update();          // different condition: allowed
+			jdbc.sql(sql).params(e, "{\"utc_start\":0,\"utc_end\":1400}").update();
+			violates(() -> jdbc.sql(sql).params(e, "{\"utc_end\":0,\"utc_start\":1400}").update());   // same condition, other key order
+			violates(() -> jdbc.sql(sql).params(e, "{}").update());                           // empty object is not a condition
+			violates(() -> jdbc.sql(sql).params(e, "[1400,0]").update());                     // must be an object
+			String stored = jdbc.sql("SELECT tier_conditions::text FROM endpoint_prices WHERE (tier_conditions->>'utc_start') = '1400'")
+				.query(String.class).single();
+			assertThat(stored).isEqualTo("{\"utc_end\": 0, \"utc_start\": 1400}");   // exact values preserved
+		}
+
+		@Test
 		void variablePriceCannotHaveAnAmountAndPricesCannotBeNegative() {
 			UUID e = insertEndpoint(insertModel("a/b"), "prov/fp8");
 			violates(() -> jdbc.sql("""

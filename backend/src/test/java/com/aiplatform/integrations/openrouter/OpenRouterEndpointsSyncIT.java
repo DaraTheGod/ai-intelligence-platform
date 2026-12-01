@@ -137,7 +137,7 @@ class OpenRouterEndpointsSyncIT {
 		return jdbc.sql("""
 				SELECT p.amount, p.raw_value, p.unit, p.is_variable FROM endpoint_prices p JOIN endpoints e ON e.id = p.endpoint_id
 				WHERE e.external_tag = 'reka/bf16' AND p.component_raw = ? AND p.tier_min_prompt_tokens IS NOT DISTINCT FROM ?
-				  AND p.valid_to IS NULL""").params(component, tier).query().singleRow();
+				  AND p.tier_conditions IS NULL AND p.valid_to IS NULL""").params(component, tier).query().singleRow();
 	}
 
 	@Test
@@ -153,6 +153,14 @@ class OpenRouterEndpointsSyncIT {
 		assertThat(lfmPrice("prompt", null).get("unit")).isEqualTo("per_token");
 		assertThat((BigDecimal) lfmPrice("prompt", 272000L).get("amount")).isEqualByComparingTo("0.00000012");   // tier
 		assertThat(lfmPrice("discount", null).get("unit")).isEqualTo("unknown");
+		// Time-of-day tiers (P-14): stored with their exact, uninterpreted conditions.
+		List<String> conditions = jdbc.sql("""
+				SELECT p.tier_conditions::text || ' ' || p.raw_value FROM endpoint_prices p JOIN endpoints e ON e.id = p.endpoint_id
+				WHERE e.external_tag = 'reka/bf16' AND p.component_raw = 'prompt' AND p.tier_conditions IS NOT NULL
+				ORDER BY 1""").query(String.class).list();
+		assertThat(conditions).containsExactly(
+				"{\"utc_end\": 0, \"utc_start\": 1400} 0.00000003",
+				"{\"utc_end\": 1400, \"utc_days\": [1, 2, 3], \"utc_start\": 0} 0.00000004");
 		Map<String, Object> variable = jdbc.sql("""
 				SELECT p.amount, p.is_variable, e.provider_id FROM endpoint_prices p JOIN endpoints e ON e.id = p.endpoint_id
 				WHERE e.external_tag = 'unknown-host/fp8' AND p.component_raw = 'prompt'""").query().singleRow();
@@ -208,6 +216,7 @@ class OpenRouterEndpointsSyncIT {
 		List<Map<String, Object>> history = jdbc.sql("""
 				SELECT p.raw_value, p.valid_to FROM endpoint_prices p JOIN endpoints e ON e.id = p.endpoint_id
 				WHERE e.external_tag = 'reka/bf16' AND p.component_raw = 'prompt' AND p.tier_min_prompt_tokens IS NULL
+				  AND p.tier_conditions IS NULL
 				ORDER BY p.valid_from, p.raw_value""").query().listOfRows();
 		assertThat(history).hasSize(2);
 		assertThat(history).anySatisfy(h -> {

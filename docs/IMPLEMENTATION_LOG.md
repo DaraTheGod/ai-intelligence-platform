@@ -261,6 +261,26 @@ Claude Code should update this file after every approved implementation task.
   - `cmd /c "...\mvnw.cmd -B -ntp verify"` → exit code 0, **unit 99/99, integration 64/64, BUILD SUCCESS**
 - No real Hugging Face request was made in this slice.
 
+## 2026-12-01: P-14 implemented (time-of-day price tiers, migration V8)
+- Owner approved P-14 and asked for an Artificial Analysis-inspired gap analysis and a revised six-phase roadmap before Phase 1 ends (DECISIONS #40-42).
+- `V8__price_tier_conditions.sql`:
+  - new column `endpoint_prices.tier_conditions` (JSONB object, non-empty, or NULL)
+  - the one-current-price index now also includes `COALESCE(tier_conditions, '{}')`
+- `PriceParser`: tier keys are classified from the data alone:
+  - known components → prices
+  - `min_prompt_tokens` → size tier
+  - `utc_*` → time conditions (kept exactly, **not interpreted**)
+  - any other text value → price (`other`); any other non-text value → condition plus a note
+  - a tier with no condition is ignored with a note
+- `PriceRepository`: the current-price key includes canonical conditions; the condition is stored as JSONB.
+- Tests:
+  - new unit tests in `PriceParserTest` (+3): real time-tier shape, size + time combined, unknown key kept as condition
+  - `SchemaConstraintsIT` (+1): conditions are part of the one-current-price rule (key order irrelevant); `{}` and arrays rejected; exact values preserved
+  - `OpenRouterEndpointsSyncIT`: fixture has 2 real-shaped time tiers stored with exact conditions
+  - `SchemaMigrationIT` now expects V1-V8
+  - `mvnw verify` → exit code 0, **unit 102/102, integration 65/65, BUILD SUCCESS**
+- Dev database: V8 is applied on the next app start. The 31 real time tiers are stored on the next endpoints refresh (after 24 h or a forced run). No extra real calls were made for this.
+
 ## Current blockers (as of 2026-12-01, end of slice 1)
 - None for slice 2.
 - Not blocking: the Artificial Analysis Data Platform Terms PDF could not be machine-read (a manual read is only needed before any reuse decision).

@@ -32,6 +32,22 @@
        "min_prompt_tokens": 272000,
        "prompt": "0.00000012",
        "completion": "0.00000036"
+      },
+      {
+       "prompt": "0.00000003",
+       "completion": "0.00000009",
+       "utc_start": 1400,
+       "utc_end": 0
+      },
+      {
+       "prompt": "0.00000004",
+       "utc_start": 0,
+       "utc_end": 1400,
+       "utc_days": [
+        1,
+        2,
+        3
+       ]
       }
      ]
     },

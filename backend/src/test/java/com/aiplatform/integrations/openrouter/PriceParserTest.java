@@ -64,6 +64,38 @@ class PriceParserTest {
 	}
 
 	@Test
+	void timeOfDayTiersKeepTheirConditionsExactlyAndUninterpreted() {
+		// Shape seen in the first real sync (Alibaba/DeepSeek endpoints).
+		PriceParser.Parsed p = parse("""
+				{"prompt":"0.000001416","overrides":[
+				  {"prompt":"0.000001122","completion":"0.000003366","utc_start":0,"utc_end":1400},
+				  {"prompt":"0.0000005808","utc_start":1400,"utc_end":0,"utc_days":[6,0]}]}""");
+		assertThat(p.problems()).isEmpty();
+		assertThat(p.rows()).extracting(PriceRow::tierConditionsJson).containsExactlyInAnyOrder(
+				null,
+				"{\"utc_end\":1400,\"utc_start\":0}", "{\"utc_end\":1400,\"utc_start\":0}",
+				"{\"utc_days\":[6,0],\"utc_end\":0,\"utc_start\":1400}");
+		PriceRow offPeak = p.rows().stream().filter(r -> r.rawValue().equals("0.0000005808")).findFirst().orElseThrow();
+		assertThat(offPeak.tierMinPromptTokens()).isNull();
+		assertThat(offPeak.amount()).isEqualByComparingTo("0.0000005808");
+	}
+
+	@Test
+	void sizeAndTimeConditionsCanBeCombined() {
+		PriceRow r = parse("{\"overrides\":[{\"min_prompt_tokens\":128000,\"utc_start\":0,\"utc_end\":600,\"prompt\":\"1\"}]}")
+			.rows().get(0);
+		assertThat(r.tierMinPromptTokens()).isEqualTo(128000L);
+		assertThat(r.tierConditionsJson()).isEqualTo("{\"utc_end\":600,\"utc_start\":0}");
+	}
+
+	@Test
+	void unrecognisedNonTextTierKeyIsKeptAsAConditionWithANote() {
+		PriceParser.Parsed p = parse("{\"overrides\":[{\"region\":{\"code\":7},\"prompt\":\"1\"}]}");
+		assertThat(p.rows()).singleElement().extracting(PriceRow::tierConditionsJson).isEqualTo("{\"region\":{\"code\":7}}");
+		assertThat(p.problems()).singleElement().asString().contains("region").contains("uninterpreted");
+	}
+
+	@Test
 	void garbageIsReportedNeverStoredAsZero() {
 		PriceParser.Parsed p = parse("""
 				{"prompt":"abc","completion":"-0.5","image":{},"audio":"","overrides":[{"prompt":"1"}]}""");
