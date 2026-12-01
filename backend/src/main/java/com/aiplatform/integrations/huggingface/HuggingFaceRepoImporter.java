@@ -76,7 +76,11 @@ public class HuggingFaceRepoImporter {
 
 	/** Read-only: how the identity rules would place this repo. Writes nothing. */
 	public Preview preview(UUID huggingFace, UUID openRouter, String repoId) {
-		IdentityResolver.Resolution r = identity.forHuggingFace(huggingFace, openRouter, repoId);
+		return preview(huggingFace, openRouter, repoId, List.of());
+	}
+
+	public Preview preview(UUID huggingFace, UUID openRouter, String repoId, List<String> alsoKnownAs) {
+		IdentityResolver.Resolution r = identity.forHuggingFace(huggingFace, openRouter, repoId, alsoKnownAs);
 		if (!r.conflictsWith().isEmpty()) {
 			return Preview.CONFLICT_REVIEW;
 		}
@@ -93,6 +97,12 @@ public class HuggingFaceRepoImporter {
 	/** Stores one repo (call inside a transaction). */
 	public WriteOutcome store(SyncContext ctx, HfRepo r, JsonNode json, UUID openRouter, Instant now,
 			Set<UUID> seenVariants, Map<String, UUID> modelOfRepo) {
+		return store(ctx, r, json, openRouter, now, seenVariants, modelOfRepo, List.of());
+	}
+
+	/** @param alsoKnownAs earlier repo ids still used by other sources (renamed repos); linked to the same variant */
+	public WriteOutcome store(SyncContext ctx, HfRepo r, JsonNode json, UUID openRouter, Instant now,
+			Set<UUID> seenVariants, Map<String, UUID> modelOfRepo, List<String> alsoKnownAs) {
 		StoredRecord rec = records.upsert(new SourceRecordInput(ctx.sourceId(), RECORD_TYPE, r.repoId(),
 				client.repoApiUrl(r.repoId()), json, now, r.lastModified(), HuggingFaceNormalizer.NORMALIZATION_VERSION,
 				ctx.runId()));
@@ -101,7 +111,7 @@ public class HuggingFaceRepoImporter {
 		catalogue.ensureExternalId(ctx.sourceId(), "hf_author", r.author(), new Target(TargetKind.ORGANIZATION, org.id()),
 				"source_native", now);
 
-		IdentityResolver.Resolution res = identity.forHuggingFace(ctx.sourceId(), openRouter, r.repoId());
+		IdentityResolver.Resolution res = identity.forHuggingFace(ctx.sourceId(), openRouter, r.repoId(), alsoKnownAs);
 		String repoName = r.repoId().substring(r.repoId().indexOf('/') + 1);
 		ModelData data = new ModelData(res.newSlug(), repoName, org.id(), null, null, null, null);
 		UUID modelId;
@@ -135,6 +145,13 @@ public class HuggingFaceRepoImporter {
 		var link = catalogue.ensureExternalId(ctx.sourceId(), "hf_repo_id", r.repoId(),
 				new Target(TargetKind.MODEL_VARIANT, variant.id()), res.matchMethod(), now);
 		records.linkExternalId(rec.id(), link.id());
+		for (String oldName : alsoKnownAs) {
+			var old = catalogue.ensureExternalId(ctx.sourceId(), "hf_repo_id", oldName,
+					new Target(TargetKind.MODEL_VARIANT, variant.id()), res.matchMethod(), now);
+			if (old.conflict()) {
+				ctx.warning(oldName, "ID_LINK_CONFLICT", null, "Earlier repo name already points elsewhere; existing link kept");
+			}
+		}
 
 		boolean claimsChanged = writeClaims(ctx, json, r, variant.id(), rec.id(), now);
 		var modalities = catalogue.replaceModalities(modelId, "hf_pipeline_tag_mapping", HuggingFaceNormalizer.modalities(r.pipelineTag()));

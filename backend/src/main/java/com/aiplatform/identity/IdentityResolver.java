@@ -83,11 +83,32 @@ public class IdentityResolver {
 	// ------------------------------------------------------------------ Hugging Face
 
 	public Resolution forHuggingFace(UUID huggingFaceSourceId, UUID openRouterSourceId, String repoId) {
-		Optional<UUID> linked = modelOfExternalId(huggingFaceSourceId, "hf_repo_id", repoId);
-		if (linked.isPresent()) {
-			return Resolution.existing(linked.get(), "source_native");
+		return forHuggingFace(huggingFaceSourceId, openRouterSourceId, repoId, List.of());
+	}
+
+	/**
+	 * @param alsoKnownAs earlier names of the same repo. Hugging Face redirects renamed repos (e.g. an old
+	 *                    "CohereForAI/x" answers as "CohereLabs/x") while OpenRouter may still name the old id;
+	 *                    links and explicit references through either name count.
+	 */
+	public Resolution forHuggingFace(UUID huggingFaceSourceId, UUID openRouterSourceId, String repoId, List<String> alsoKnownAs) {
+		List<String> names = new java.util.ArrayList<>();
+		names.add(repoId);
+		names.addAll(alsoKnownAs);
+		for (String name : names) {
+			Optional<UUID> linked = modelOfExternalId(huggingFaceSourceId, "hf_repo_id", name);
+			if (linked.isPresent()) {
+				return Resolution.existing(linked.get(), "source_native");
+			}
 		}
-		List<UUID> claimants = modelsClaimingRepo(openRouterSourceId, repoId);
+		List<UUID> claimants = new java.util.ArrayList<>();
+		for (String name : names) {
+			for (UUID id : modelsClaimingRepo(openRouterSourceId, name)) {
+				if (!claimants.contains(id)) {
+					claimants.add(id);
+				}
+			}
+		}
 		if (claimants.size() == 1) {
 			return Resolution.existing(claimants.get(0), "explicit_reference");
 		}
@@ -103,8 +124,9 @@ public class IdentityResolver {
 		UUID candidate = bySlug.get();
 		Optional<String> namedRepo = hfRepoClaimOf(openRouterSourceId, candidate);
 		List<String> repos = hfReposOf(candidate);
-		boolean conflict = (namedRepo.isPresent() && !namedRepo.get().equals(slug))
-				|| (!repos.isEmpty() && !repos.contains(slug));
+		List<String> allNames = names.stream().map(IdentityResolver::lower).toList();
+		boolean conflict = (namedRepo.isPresent() && !allNames.contains(namedRepo.get()))
+				|| (!repos.isEmpty() && repos.stream().noneMatch(allNames::contains));
 		if (conflict) {
 			return new Resolution(null, "source_native", freeSlug(slug + "~hf"), null, List.of(candidate),
 					"exact_slug_with_conflict");

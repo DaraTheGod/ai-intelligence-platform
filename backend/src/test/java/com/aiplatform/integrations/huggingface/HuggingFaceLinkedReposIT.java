@@ -55,7 +55,8 @@ class HuggingFaceLinkedReposIT {
 	static final String OR_MODELS = "{\"data\":[" + String.join(",",
 			IdentityResolutionIT.orModel("liquid/lfm-3-1.7b", "LiquidAI: LFM3-1.7B", "LiquidAI/LFM3-1.7B"),
 			IdentityResolutionIT.orModel("gone/old-model", "Gone: Old", "gone/deleted-repo"),
-			IdentityResolutionIT.orModel("someone/quant", "Someone: Quant", "someone/quant-GGUF"))
+			IdentityResolutionIT.orModel("someone/quant", "Someone: Quant", "someone/quant-GGUF"),
+			IdentityResolutionIT.orModel("cohere/command-x", "Cohere: Command X", "CohereForAI/command-x"))   // renamed upstream
 			+ "],\"links\":{\"next\":null}}";
 
 	@Autowired
@@ -84,6 +85,9 @@ class HuggingFaceLinkedReposIT {
 		FAKE.stubFor(get(urlEqualTo("/hf/api/models/gone/deleted-repo")).willReturn(aResponse().withStatus(404)));
 		FAKE.stubFor(get(urlEqualTo("/hf/api/models/someone/quant-GGUF")).willReturn(IdentityResolutionIT.json(
 				IdentityResolutionIT.hfRepo("someone/quant-GGUF", "\"gguf\",\"base_model:quantized:someone/quant\""))));
+		// Hugging Face redirects the old name and answers with the NEW repo id.
+		FAKE.stubFor(get(urlEqualTo("/hf/api/models/CohereForAI/command-x"))
+			.willReturn(IdentityResolutionIT.json(IdentityResolutionIT.hfRepo("CohereLabs/command-x", ""))));
 		run("openrouter", "models", false);
 	}
 
@@ -110,10 +114,13 @@ class HuggingFaceLinkedReposIT {
 
 		assertThat(dry.status()).isEqualTo(SyncStatus.SUCCEEDED);
 		JsonNode r = mapper.readTree(dry.dryRunReport());
-		assertThat(r.path("named_by_openrouter").asInt()).isEqualTo(3);
-		assertThat(r.path("to_fetch").asInt()).isEqualTo(3);
-		assertThat(r.path("licenses").path("apache-2.0").asInt()).isEqualTo(1);
-		assertThat(r.path("identity_preview").path("explicit_reference").asInt()).isEqualTo(1);
+		assertThat(r.path("named_by_openrouter").asInt()).isEqualTo(4);
+		assertThat(r.path("to_fetch").asInt()).isEqualTo(4);
+		assertThat(r.path("licenses").path("apache-2.0").asInt()).isEqualTo(2);
+		// Both resolve through OpenRouter's explicit reference, including the renamed repo (no "new_model").
+		assertThat(r.path("identity_preview").path("explicit_reference").asInt()).isEqualTo(2);
+		assertThat(r.path("identity_preview").has("new_model")).isFalse();
+		assertThat(r.path("renamed_repos").get(0).asString()).isEqualTo("CohereForAI/command-x -> CohereLabs/command-x");
 		assertThat(r.path("not_found").get(0).asString()).isEqualTo("gone/deleted-repo");
 		assertThat(r.path("excluded_derivatives").get(0).asString()).isEqualTo("someone/quant-GGUF");
 		assertThat(r.path("organization_name_pairs").toString()).contains("\"openrouter_organization\":\"liquid\"")
@@ -127,7 +134,15 @@ class HuggingFaceLinkedReposIT {
 		SyncRun real = run("huggingface", "linked-repos", false);
 
 		assertThat(real.status()).isEqualTo(SyncStatus.SUCCEEDED);   // 404 and excluded are skipped, not failures
-		assertThat(hfVariants()).isEqualTo(1);
+		assertThat(hfVariants()).isEqualTo(2);
+		// Renamed repo: attached to the OpenRouter model that names its OLD id; both names point to one variant.
+		assertThat(jdbc.sql("""
+				SELECT m.slug FROM model_variants v JOIN models m ON m.id = v.model_id WHERE v.variant_key = 'huggingface:coherelabs/command-x'""")
+			.query(String.class).single()).isEqualTo("cohere/command-x");
+		assertThat(jdbc.sql("""
+				SELECT count(DISTINCT model_variant_id) FROM external_ids
+				WHERE id_type = 'hf_repo_id' AND external_id_normalized IN ('coherelabs/command-x', 'cohereforai/command-x')""")
+			.query(Integer.class).single()).isEqualTo(1);
 		assertThat(jdbc.sql("""
 				SELECT m.slug FROM model_variants v JOIN models m ON m.id = v.model_id WHERE v.variant_key = 'huggingface:liquidai/lfm3-1.7b'""")
 			.query(String.class).single()).isEqualTo("liquid/lfm-3-1.7b");
@@ -137,7 +152,9 @@ class HuggingFaceLinkedReposIT {
 
 		assertThat(again.status()).isEqualTo(SyncStatus.SUCCEEDED);
 		// Only the two repos that were never stored (404, excluded) are asked again; the stored one is fresh.
-		assertThat(FAKE.findAll(getRequestedFor(urlPathMatching("/hf/api/models/.+"))).size()).isEqualTo(requests + 2);
-		assertThat(hfVariants()).isEqualTo(1);
+		// Not asked again: the stored repo under its current name. Asked again: 404, excluded, and the renamed repo
+		// (it is stored under its NEW name, so the old name OpenRouter uses is not "fresh").
+		assertThat(FAKE.findAll(getRequestedFor(urlPathMatching("/hf/api/models/.+"))).size()).isEqualTo(requests + 3);
+		assertThat(hfVariants()).isEqualTo(2);
 	}
 }

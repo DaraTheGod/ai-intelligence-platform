@@ -128,6 +128,7 @@ public class HuggingFaceLinkedReposJob implements SyncJob {
 		List<String> notFound = new ArrayList<>();
 		List<String> excludedDerivatives = new ArrayList<>();
 		List<String> conflicts = new ArrayList<>();
+		List<String> renamed = new ArrayList<>();
 		List<HfRepo> stored = new ArrayList<>();
 		Map<String, UUID> modelOfRepo = new LinkedHashMap<>();
 		Set<UUID> seenVariants = new HashSet<>();
@@ -164,9 +165,16 @@ public class HuggingFaceLinkedReposJob implements SyncJob {
 				ctx.skipped(repo.repoId(), "EXCLUDED_DERIVATIVE", "Quantized/adapter repo: left for the Local AI Lab phase (P-11)");
 				continue;
 			}
+			// Hugging Face redirects renamed repos and answers with the NEW id; OpenRouter may still use the old one.
+			List<String> alsoKnownAs = repo.repoId().equalsIgnoreCase(repoId) ? List.of() : List.of(repoId);
+			if (!alsoKnownAs.isEmpty()) {
+				renamed.add(repoId + " -> " + repo.repoId());
+				ctx.warning(repoId, "REPO_RENAMED", null, "OpenRouter names '" + repoId + "'; Hugging Face now calls it '"
+						+ repo.repoId() + "'. Both names are linked to the same repo.");
+			}
 			licenses.merge(repo.licenseValue() == null ? "unknown" : repo.licenseValue(), 1, Integer::sum);
 			if (ctx.dryRun()) {
-				HuggingFaceRepoImporter.Preview p = importer.preview(ctx.sourceId(), openRouter, repo.repoId());
+				HuggingFaceRepoImporter.Preview p = importer.preview(ctx.sourceId(), openRouter, repo.repoId(), alsoKnownAs);
 				identity.merge(p.name().toLowerCase(Locale.ROOT), 1, Integer::sum);
 				if (p == HuggingFaceRepoImporter.Preview.CONFLICT_REVIEW) {
 					conflicts.add(repo.repoId());
@@ -176,7 +184,7 @@ public class HuggingFaceLinkedReposJob implements SyncJob {
 			}
 			try {
 				HfRepo r = repo;
-				ctx.processed(tx.execute(s -> importer.store(ctx, r, json, openRouter, now, seenVariants, modelOfRepo)));
+				ctx.processed(tx.execute(s -> importer.store(ctx, r, json, openRouter, now, seenVariants, modelOfRepo, alsoKnownAs)));
 				stored.add(repo);
 			}
 			catch (RuntimeException e) {
@@ -195,6 +203,8 @@ public class HuggingFaceLinkedReposJob implements SyncJob {
 			excludedDerivatives.forEach(ex::add);
 			var cf = report.putArray("conflicts_for_review");
 			conflicts.forEach(cf::add);
+			var rn = report.putArray("renamed_repos");
+			renamed.forEach(rn::add);
 			report.set("organization_name_pairs", organizationPairs(openRouter));
 			ctx.dryRunReport(CanonicalJson.toCanonicalString(report));
 			return;
