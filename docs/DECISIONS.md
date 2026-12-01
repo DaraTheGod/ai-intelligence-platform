@@ -155,7 +155,7 @@
     - little clutter, and plain words instead of jargon
     - works on a phone
     The Phase 2 plan shows mock-ups of the main screens for approval before any UI code. The platform's own design, not a copy of another site.
-    *Also:* the owner pushed (approved) the Phase 1 commits to GitHub (#52).
+    *Also:* the owner approved pushing the Phase 1 commits to GitHub (#52).
 
 ## Decisions Claude must not make silently
 - Authentication provider and deployment model.
