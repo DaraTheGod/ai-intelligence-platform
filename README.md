@@ -72,6 +72,27 @@ Start with `prompts/00_planning_only.md`. Ask Claude to inspect the specificatio
 
 Then use one phase prompt at a time from `prompts/`.
 
+## 5a. Run the backend locally (Phase 1, no Docker)
+
+Requirements: JDK 21, your local PostgreSQL 18. Maven is downloaded automatically by `mvnw`.
+
+One-time setup (see `scripts/db/README.md`):
+1. `.\scripts\start-postgres.ps1 start`
+2. `psql -U postgres -h localhost -f scripts\db\create-local-databases.sql` (creates role + `aiplatform` + `aiplatform_test`)
+3. `Copy-Item .env.example .env`, then fill in `DB_PASSWORD` and `ADMIN_PASSWORD` (never commit `.env`)
+
+Each session:
+```powershell
+.\scripts\start-postgres.ps1 start
+cd backend
+.\mvnw.cmd test               # unit tests (no database needed)
+.\mvnw.cmd verify             # unit + integration tests (uses aiplatform_test; tests may wipe it)
+.\mvnw.cmd spring-boot:run    # start the API on http://127.0.0.1:8080
+```
+- Health: http://127.0.0.1:8080/actuator/health
+- API explorer (Swagger UI): http://127.0.0.1:8080/swagger-ui.html
+- Admin routes (`/api/v1/admin/**`) require `ADMIN_USERNAME` / `ADMIN_PASSWORD` from `.env`.
+
 ## 6. Important rules
 
 - Never invent model specifications, prices, benchmark scores, provider availability, or performance results.

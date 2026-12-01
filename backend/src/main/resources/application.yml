@@ -1,0 +1,48 @@
+# =============================================================================
+# Backend settings. Secrets are NOT here: they come from the git-ignored .env
+# in the project root (see .env.example). ${NAME} means "read NAME from .env
+# or from an environment variable".
+# =============================================================================
+spring:
+  application:
+    name: platform-backend
+  config:
+    # Load the project-root .env (works whether started from the root or from backend/).
+    import:
+      - optional:file:./.env[.properties]
+      - optional:file:../.env[.properties]
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/aiplatform}
+    username: ${DB_USERNAME:aiplatform_app}
+    password: ${DB_PASSWORD:}
+    hikari:
+      connection-timeout: 5000   # fail fast (5 s) if PostgreSQL is not running
+  flyway:
+    # "clean" wipes a database. It is NEVER allowed outside the guarded test database.
+    clean-disabled: true
+
+server:
+  # Only this computer can reach the API (private single-owner setup, P-1).
+  address: 127.0.0.1
+  port: 8080
+  error:
+    include-stacktrace: never
+    include-message: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+app:
+  admin:
+    username: ${ADMIN_USERNAME:admin}
+    password: ${ADMIN_PASSWORD:}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html

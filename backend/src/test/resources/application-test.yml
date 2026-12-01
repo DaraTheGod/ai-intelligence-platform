@@ -1,0 +1,14 @@
+# Settings used only by integration tests (profile "test").
+# The datasource points at the guarded test database; see TestDatabaseSafetyGuard.
+spring:
+  datasource:
+    url: ${TEST_DB_URL:jdbc:postgresql://localhost:5432/aiplatform_test}
+  flyway:
+    # Allowed ONLY here, and only after the safety guard has approved the database.
+    clean-disabled: false
+
+app:
+  admin:
+    # Fixed, non-secret credentials for tests only (never used outside tests).
+    username: test-admin
+    password: test-admin-password-not-a-secret

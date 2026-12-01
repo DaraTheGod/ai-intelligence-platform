@@ -3,19 +3,15 @@
 Claude Code should update this file after every approved implementation task.
 
 ## Status
-- Phase: 0 — Product and technical validation
-- Implementation: Not started
-- Last updated: Initial specification package
+- Phase: 1, Data Foundation (plan revision 2 approved 2026-12-01)
+- Implementation: slice 1 of 11 complete (project foundation)
+- Last updated: 2026-12-01
 
 ## Completed
 - Initial product concept and scope documented.
 - Initial architecture and technology direction documented.
 - Initial conceptual database model documented.
 - Initial roadmap and quality requirements documented.
-
-## Current blockers
-- External API documentation and terms still need verification.
-- Open product decisions in `DECISIONS.md` need owner approval.
 
 ## 2026-12-01: Phase 0 planning review (prompt 00)
 - Read CLAUDE.md, README, all docs, prompts, and templates.
@@ -63,10 +59,51 @@ Claude Code should update this file after every approved implementation task.
 - `git init -b main` (local only; no commits yet).
 - Waiting on owner: start PostgreSQL, run the database script, create `.env`.
 
-## Current blockers (updated)
-- Owner decisions P-1 to P-10 and the open questions above.
-- The Artificial Analysis Data Platform Terms PDF could not be machine-read. It needs a manual read, but it does not block the MVP.
-- ~~A Java JDK is needed before Phase 1.~~ Resolved 2026-12-01.
+## 2026-12-01: Slice 1 progress (owner approved Maven downloads and local commits)
+- PostgreSQL started by Claude via `scripts/start-postgres.ps1 start` (pg_ctl; no service). It is listening on port 5432.
+  - Note: `listen_addresses` exposes the server on all interfaces (0.0.0.0). This is the owner's own config and was not changed. Flagged to the owner.
+- Generated a Spring Boot **4.1.3** Maven skeleton with start.spring.io (Java 21, `com.aiplatform`), inspected it in a scratch folder, and copied in only the wrapper and `pom.xml`. Maven Wrapper 3.3.4 → Maven 3.10.2.
+- Pinned versions:
+  - springdoc **3.1.1** (its 3.1 line is built on Boot 4.1.0)
+  - WireMock **3.13.2** (latest stable; 4.x is beta)
+- Build note: Flyway's parent POM (12.4.0) declares a private Redgate feed, which returns 401. Maven falls back to Maven Central. Harmless.
+- Code:
+  - `PlatformApplication`
+  - `config/AdminProperties`: startup fails without a ≥12-character admin password; password redacted in `toString`
+  - `config/SecurityConfig`: admin = HTTP Basic, GET reads open, deny by default, stateless; server bound to 127.0.0.1
+  - `application.yml`: imports `.env`; Flyway clean disabled
+  - Test support: `TestDatabaseSafetyGuard` (P-13), `TestDatabaseConfiguration` (guard → clean → migrate), `@IntegrationTest`, `application-test.yml`
+- Tests: `backend\mvnw.cmd -B -ntp test` → **33 run, 0 failures, 0 errors** (TestDatabaseSafetyGuardTest 23, SecurityConfigTest 6, AdminPropertiesTest 3, WireMockSmokeTest 1).
+- Not yet run: `PlatformApplicationIT` (needs the owner's database setup and `.env`).
+- Commit `e348a2e`: planning docs + setup scripts. The backend will be committed when slice 1 is complete.
+
+## 2026-12-01: Slice 1 complete
+- Owner created role `aiplatform_app` and databases `aiplatform` / `aiplatform_test`, and filled `.env`.
+- Checks run by Claude (secrets never printed; only `<set>`/`<empty>` and match counts shown):
+  - All `.env` keys set; admin password ≥ 12 characters.
+  - `psql` as `aiplatform_app` connects to both databases. The role is not a superuser. Server: PostgreSQL 18.6.
+  - `backend\mvnw.cmd -B -ntp verify`:
+    - unit **33/33 passed**
+    - integration `PlatformApplicationIT` **3/3 passed**: guard → clean → migrate on `aiplatform_test`; `current_database() = aiplatform_test`; health UP; `/v3/api-docs` 200
+    - **BUILD SUCCESS**
+  - Started the packaged app (`java -jar target\platform-backend-0.0.1-SNAPSHOT.jar`) against `aiplatform`:
+    - started in 7.9 s; listening on **127.0.0.1:8080 only**
+    - `/actuator/health` → `{"status":"UP"}`; Swagger UI 200; `/v3/api-docs` 200
+    - admin without login → 401; admin with the `.env` login → 404 (accepted; no admin endpoints yet); unknown path → 401
+    - Flyway created `flyway_schema_history` in `aiplatform` (0 migrations so far, as expected)
+  - Leak scan: `DB_PASSWORD` and `ADMIN_PASSWORD` found **0 times** in the app log and 14 surefire/failsafe report files.
+  - App stopped afterwards.
+- README: added "Run the backend locally" (native, no Docker).
+- Known, harmless notices:
+  - Mockito "self-attaching" warning (affects future JDKs; can add Mockito as a Java agent later)
+  - Flyway parent POM Redgate feed 401
+  - springdoc "enabled by default" info (intended for local use)
+- Owner-side observation, not changed: PostgreSQL `listen_addresses` exposes port 5432 on all interfaces.
+
+## Current blockers (as of 2026-12-01, end of slice 1)
+- None for slice 2.
+- Not blocking: the Artificial Analysis Data Platform Terms PDF could not be machine-read (a manual read is only needed before any reuse decision).
+- Before any public release: review OpenRouter's data-reuse terms (DECISIONS #33).
 
 ## Next action
-The owner reviews `docs/PHASE_1_PLAN.md` and answers questions A–D. Do not start Phase 1 until it is approved.
+Slice 2: database schema migrations V1–V7 + `MigrationIT`, then a ⏸ review stop with the owner (schema walkthrough in `psql`).
