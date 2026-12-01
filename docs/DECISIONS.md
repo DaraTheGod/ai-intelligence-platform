@@ -69,6 +69,13 @@
     - **OpenRouter data-reuse restrictions must be reviewed (and permission sought if needed) before any public or commercial release.**
 34. Phase 1 plan revision 2 is approved, subject to items 29–33. Review stops (slices 2, 5, 8, 11) must not be skipped.
 
+## Approved by the product owner: round 4 (2026-12-01)
+35. **Slice 2 schema approved** (16 tables, V1–V7) after the walkthrough. Slice 3 may proceed.
+36. **Base vs instruct:** base and instruct (and other further-trained) models are **separate models linked by `model_lineage`**. Same weights in a different package or listing (quantized, other format, another source's listing) are **variants**.
+37. **GitHub:** private repository `origin` = `https://github.com/DaraTheGod/ai-intelligence-platform.git`. First push of `main` approved. The owner handles any Git Credential Manager sign-in. `.env` and secrets stay excluded.
+38. **Attribution:** keep the `Co-Authored-By: Claude …` trailer in commits. Existing commits are not rewritten.
+39. **Working mode:** Claude continues autonomously (implement, test, fix, commit completed slices) and asks only for approvals, credentials or genuine decisions. No unapproved paid services, installations or scope changes. Review stops remain.
+
 ## Decisions Claude must not make silently
 - Authentication provider and deployment model.
 - Whether user accounts are required in the first MVP.
