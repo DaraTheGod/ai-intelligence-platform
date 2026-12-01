@@ -1,0 +1,98 @@
+# Architecture and Product Decisions
+
+## Confirmed working decisions
+1. Product has three pillars: AI Intelligence, AI Development, AI Research.
+2. Initial cloud inference integration is OpenRouter.
+3. Frontend uses Next.js + TypeScript.
+4. Main backend uses Java + Spring Boot.
+5. PostgreSQL is the primary database.
+6. Python + FastAPI is reserved for evaluation/ML workflows.
+7. Begin as a modular monolith, not a microservice fleet.
+8. Build in phases; do not implement the full navigation at once.
+9. RAG evaluation, local AI benchmarking, and Khmer evaluation are differentiating areas to develop after the foundation.
+10. No third-party benchmark data is assumed to be redistributable.
+
+## Approved by the product owner: round 1 (2026-12-01)
+11. **P-1 Release mode:** Phases 1–3 are a private, single-owner platform. The architecture stays extensible for future multi-user support.
+12. **P-2 Inference payment:** bring your own key. The owner's own OpenRouter API key is used. There is no shared platform key and no resale of access.
+13. **P-3 Artificial Analysis:** not integrated, not scraped, and its data is not redistributed. Its website may be used as a human reference and linked to. Artificial Analysis values embedded in OpenRouter responses (`benchmarks.*`) are removed **before anything is stored, including raw snapshots**.
+14. **P-6 Hugging Face:** approved for selected model metadata, with attribution. Extended in round 2 (decision 26).
+15. **Development budget:** Phase 1 costs $0. Any future paid API call or purchase needs explicit approval first.
+16. **External test calls:** a few free, anonymous GET requests to OpenRouter and Hugging Face are approved for capturing test samples. No paid inference.
+17. **Java:** Temurin JDK 21 LTS, installed with winget on 2026-12-01 (version 21.0.13.1).
+
+## Approved by the product owner: round 2 (2026-12-01)
+18. **Catalogue scope (A):** sync all OpenRouter models across all modalities (734 on 2026-12-01: text, image, audio, video, embeddings…). Modalities are categorized with a controlled vocabulary.
+19. **Git (B):** local Git repository only for now. A private GitHub repository may be added later by the owner.
+20. **Java package (C):** `com.aiplatform`.
+21. **P-7 Phase 1 auth:** no user accounts in Phase 1. Admin routes are protected by local admin credentials read from `.env`.
+22. **P-8 Sync trigger:** manual synchronization only. No scheduled jobs yet.
+23. **P-10 Prices:** exact pricing is preserved (original string + NUMERIC + unit + currency), and price history is kept.
+24. **Build and data access:** Maven (with the Maven Wrapper) and plain SQL through Spring `JdbcClient`. No ORM.
+25. **Spring Boot version:** a stable release compatible with JDK 21, verified against official documentation. See `PHASE_1_PLAN.md` §2.
+26. **Two initial catalogue sources:**
+    - **OpenRouter** is the primary source for API-accessible models, providers, endpoints, prices and modalities.
+    - **Hugging Face** is a model source in its own right: open-weight models (including ones not on OpenRouter), model metadata, model-card metadata and licenses.
+
+    The catalogue must be:
+    - **source-independent**, supporting models without API endpoints
+    - **free of duplicate identities** across sources
+    - **layered:** model identity, model variant/release, provider, and provider endpoint are kept separate
+    - **source-attributed:** source-specific metadata, field provenance and timestamps are preserved, and OpenRouter and Hugging Face records stay distinguishable
+
+    Long-term goal: coverage comparable to Artificial Analysis, without depending exclusively on OpenRouter. **No further sources in Phase 1 without owner approval.**
+27. **No Docker:**
+    - Docker Desktop/Engine is not required and is not used.
+    - PostgreSQL 18 runs natively (the owner's existing installation). Next.js, Spring Boot and FastAPI run directly on the machine, and FastAPI uses a Python virtual environment.
+    - Testcontainers is not used; integration tests use a dedicated local test database.
+    - Docker compatibility may be added later as an option only.
+    - This replaces the earlier "Docker Compose for local development" suggestion in README/ARCHITECTURE.
+28. **Secrets:**
+    - Secrets are kept only in the owner's local `.env` (git-ignored), and never in source code, logs or chat.
+    - Claude never asks the owner to paste passwords or API keys into a chat.
+
+## Approved by the product owner: round 3 (2026-12-01). Phase 1 plan revision 2 approved.
+29. **P-11 Hugging Face selection:** the creator allow-list and pipeline filters (`text-generation`, `image-text-to-text`) in `PHASE_1_PLAN.md` §5 are approved. **A dry run must be shown to the owner, and the owner must approve its counts, before any real Hugging Face import.** Hugging Face audio/video coverage is out of Phase 1 unless scope is explicitly expanded.
+30. **P-12 Identity matching, with safeguards:**
+    - Explicit identifiers (OpenRouter `hugging_face_id`, Hugging Face `base_model` tags) may be auto-linked.
+    - An exact normalized `namespace/name` match may be auto-linked **only if there is no conflicting evidence**, such as a different creator organization or conflicting current claims on identity-relevant fields. Otherwise it becomes a review candidate.
+    - Uncertain matches and conflicting metadata go to the identity review list.
+    - **Never auto-merge on name similarity alone.**
+31. **P-13 Test database:**
+    - Integration tests use a separate local `aiplatform_test` database.
+    - Safety checks must refuse any database whose name does not end in `_test` and any non-local host, so the owner's `employees` database and the dev database `aiplatform` are never touched by tests.
+32. **PostgreSQL startup:** started manually each session with `pg_ctl` (a helper script). No Windows service, no administrator changes.
+33. **Standing confirmations:**
+    - Docker stays unused and not required.
+    - Phase 1 costs $0.
+    - No paid requests and no additional installations without owner approval.
+    - **OpenRouter data-reuse restrictions must be reviewed (and permission sought if needed) before any public or commercial release.**
+34. Phase 1 plan revision 2 is approved, subject to items 29–33. Review stops (slices 2, 5, 8, 11) must not be skipped.
+
+## Decisions Claude must not make silently
+- Authentication provider and deployment model.
+- Whether user accounts are required in the first MVP.
+- Secret storage/encryption approach.
+- Whether Hugging Face metadata is stored in bulk or fetched on demand.
+- Which Artificial Analysis/public benchmark data may be reused.
+- Whether to use LiteLLM or custom provider adapters.
+- Background job technology.
+- Dataset file formats and upload limits.
+- Public/community sharing rules.
+- Hosting/deployment target.
+
+## Open questions for product owner
+1. ~~Is the first release personal-use only or public multi-user?~~ Personal use (P-1).
+2. ~~Should sign-in be included in Phase 1?~~ No (P-7).
+3. ~~Manual or scheduled sync?~~ Manual (P-8).
+4. Which deployment environment will host the first public version? *Open (not needed until Phase 6).*
+5. ~~Should OpenRouter be the only paid inference integration?~~ Yes, using the owner's key (P-2).
+6. ~~Maximum development spend?~~ $0 for Phase 1; ask before any spend.
+7. Which Khmer task category should be the first benchmark? *Open (Phase 5).*
+8. Should user prompts/responses be stored by default, or only when the user saves a run? *Open (Phase 3).*
+
+## Still proposed: awaiting owner approval
+- **P-4 First external benchmark source.** LiveBench, after its license is verified (Phase 2+).
+- **P-5 First evaluation framework.** Inspect AI for Phase 4. Ragas for the RAG module, lm-eval for vLLM. DeepEval is not used initially.
+- **P-9 Background jobs.** A PostgreSQL-backed job table (no Redis or broker) when Phase 4 needs it. Phase 1 uses an in-process background executor.
+- P-11, P-12 and P-13 are approved: see items 29–31.

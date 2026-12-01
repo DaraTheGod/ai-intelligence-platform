@@ -1,0 +1,29 @@
+# --- Secrets: never commit ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# --- Build output ---
+backend/target/
+**/target/
+**/node_modules/
+**/.next/
+**/__pycache__/
+**/.venv/
+
+# --- Logs and local data ---
+*.log
+logs/
+
+# --- IDE / OS ---
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+
+# --- Claude Code local settings ---
+.claude/settings.local.json

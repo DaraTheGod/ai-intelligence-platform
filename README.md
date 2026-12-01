@@ -1,0 +1,84 @@
+# AI Intelligence, Development & Research Platform
+
+A detailed product and engineering specification for building an integrated platform inspired by AI model intelligence sites, with additional tools for model development, practical evaluation, local AI, RAG, and Khmer-language research.
+
+**Status:** Product specification / implementation blueprint  
+**Implementation status:** Not yet implemented  
+**Working name:** AI Intelligence, Development & Research Platform
+
+> This repository is a planning package for Claude Code. It is not a claim that all integrations, benchmark data, or licensing permissions have already been verified.
+
+## 1. What we are building
+
+One platform with three connected pillars:
+
+1. **AI Intelligence** — discover and compare models, providers, endpoints, capabilities, pricing, and benchmark results.
+2. **AI Development** — use models through a practical gateway and playground, manage providers, compare prompts, and track usage.
+3. **AI Research** — run reproducible experiments, evaluate RAG applications and agents, benchmark local deployments, and build Khmer/multilingual evaluations.
+
+The goal is not to clone another website page-for-page. The platform should combine public AI ecosystem intelligence with hands-on development and research workflows.
+
+## 2. Read these documents in order
+
+1. `CLAUDE.md` — instructions for Claude Code.
+2. `docs/PROJECT.md` — product vision, users, scope, and success criteria.
+3. `docs/FEATURES.md` — feature catalogue and acceptance criteria.
+4. `docs/ARCHITECTURE.md` — proposed system architecture and boundaries.
+5. `docs/DATA_SOURCES.md` — external sources, APIs, provenance, and licensing checks.
+6. `docs/DATABASE_DESIGN.md` — conceptual data model.
+7. `docs/API_DESIGN.md` — proposed API surface.
+8. `docs/SECURITY.md` — security and privacy requirements.
+9. `docs/ROADMAP.md` — implementation phases and gates.
+10. `docs/TESTING_AND_QUALITY.md` — test strategy and data-quality requirements.
+11. `docs/DECISIONS.md` — decisions already made and questions requiring approval.
+12. `prompts/` — ready-to-use prompts for Claude Code.
+
+## 3. Recommended first milestone
+
+Build only the **Data Foundation**:
+
+- Repository and application skeleton.
+- PostgreSQL schema and migrations.
+- OpenRouter model/provider data ingestion, subject to current official API documentation.
+- Hugging Face metadata ingestion for selected fields, subject to current API documentation and terms.
+- Normalized model, provider, and endpoint records.
+- Provenance and synchronization logs.
+- Basic backend endpoints and a simple catalog screen.
+- Automated tests and a repeatable local development environment.
+
+Do not start every navigation item at once.
+
+## 4. Suggested technology
+
+- Frontend: Next.js + React + TypeScript.
+- Main backend: Java + Spring Boot.
+- Evaluation / ML integration service: Python + FastAPI.
+- Database: PostgreSQL.
+- Local development: native services on the developer machine (PostgreSQL 18, JDK 21, Node, Python venv). **No Docker** (owner decision 2026-12-01, `docs/DECISIONS.md` #27).
+- Charts: Recharts or another maintained React chart library.
+- Version control: Git.
+
+Start as a modular monolith. The Python evaluation service can be a separately deployable component when it is actually needed. Do not introduce Kubernetes, Kafka, Redis, or a large microservice architecture without a demonstrated requirement.
+
+## 5. How to use with Claude Code
+
+From the project root:
+
+```bash
+claude
+```
+
+Start with `prompts/00_planning_only.md`. Ask Claude to inspect the specification, verify current external documentation and licensing, identify gaps, and create a proposed implementation plan. **Do not authorize code implementation until you review and approve that plan.**
+
+Then use one phase prompt at a time from `prompts/`.
+
+## 6. Important rules
+
+- Never invent model specifications, prices, benchmark scores, provider availability, or performance results.
+- Keep external benchmark results separate from this platform's own results and community-submitted results.
+- A model, provider, and model-provider endpoint are different entities.
+- Store source, retrieval time, version, methodology, and licensing notes for imported data.
+- Do not scrape or redistribute third-party data unless permitted by the source's current terms.
+- Never expose provider API keys in browser code or logs.
+- Do not run paid benchmark workloads or incur paid API usage without explicit approval.
+- Keep the first version small, testable, and useful.
