@@ -4,7 +4,7 @@ Claude Code should update this file after every approved implementation task.
 
 ## Status
 - Phase: 1, Data Foundation (plan revision 2 approved 2026-12-01)
-- Implementation: slices 1–7 of 11 complete (+ P-14). The real OpenRouter catalogue is imported in the dev database (601 models, 1,536 endpoints). Hugging Face: client and dry run only.
+- Implementation: slices 1–8 of 11 complete (+ P-14). Waiting at the slice 8 review stop (Hugging Face import approval). The real OpenRouter catalogue is imported in the dev database (601 models, 1,536 endpoints). Hugging Face: client and dry run only.
 - Last updated: 2026-12-01
 
 ## Completed
@@ -312,11 +312,25 @@ Claude Code should update this file after every approved implementation task.
   - `cmd /c "...\mvnw.cmd -B -ntp verify"` → exit code 0, **unit 106/106, integration 70/70, BUILD SUCCESS**
 - No real Hugging Face request was made; no real import is possible without the owner's flag.
 
+## 2026-12-01: Slice 8 + ⏸ REAL Hugging Face dry run (nothing imported)
+- Code:
+  - `HuggingFaceRepoImporter`: shared store + read-only identity preview
+  - models dry run now includes an identity preview per organization
+  - `HuggingFaceLinkedReposJob`: repos named by OpenRouter outside the allow-list; 404/401/403 skipped; derivatives excluded; 24 h freshness; creator name pairs; real run behind `import-approved`
+- **Real dry run** (anonymous, free; V8 applied to the dev database at app start):
+  - models: 56/56 list requests; 2,888 listed, 604 derivatives excluded, **2,284 would import** (97 join OpenRouter models by explicit reference, **2,185 new Hugging Face-only models**, 2 conflicts for review)
+  - linked-repos: 200 named by OpenRouter (134 covered by the allow-list job); 66 fetched; 5 excluded; 2 not accessible (401)
+  - **Nothing written:** Hugging Face records, variants and identifiers = 0
+- **Bug found by the real dry run and fixed** (commit `e8fb533`): 2 repos renamed on Hugging Face (`CohereForAI/...` → `CohereLabs/...`, `cognitivecomputations/...` → `dphn/...`) were previewed as new models, which would have duplicated them. Both names now resolve to one repo through OpenRouter's explicit reference (`REPO_RENAMED` note). Re-run: **59/59 = explicit_reference**.
+- Tests: `HuggingFaceLinkedReposIT` 2 (incl. the rename case); `mvnw verify` → **unit 106/106, integration 72/72, BUILD SUCCESS**.
+- Owner decisions open: D-1 (14 creator name pairs), D-2 (import scope: all / popularity floor / linked only), D-3 (approve the import). Report: `docs/reports/2026-12-01_huggingface_dry_run.md`.
+- Planning deliverables for DECISIONS #42 (owner review, no implementation): `docs/AA_GAP_ANALYSIS.md` (based on Artificial Analysis's public pages read as a human reference, ~1 Dec 2026), `docs/ROADMAP_REVISED.md`.
+
 ## Current blockers (as of 2026-12-01, end of slice 1)
 - None for slice 2.
 - Not blocking: the Artificial Analysis Data Platform Terms PDF could not be machine-read (a manual read is only needed before any reuse decision).
 - Before any public release: review OpenRouter's data-reuse terms (DECISIONS #33).
 
 ## Next action
-- Slice 8: Hugging Face `linked-repos` job (OpenRouter-linked repos outside the allow-list), then the ⏸ **slice 8 review stop**: REAL Hugging Face dry run (anonymous, free), owner approves the counts and any organization aliases, approved import, candidate review.
-- Before Phase 1 ends: Artificial Analysis-inspired gap analysis + revised six-phase roadmap for owner review (DECISIONS #42).
+- ⏸ Owner: decisions D-1/D-2/D-3 on the Hugging Face import; review `AA_GAP_ANALYSIS.md` and `ROADMAP_REVISED.md`.
+- After approval: approved Hugging Face import + report; then slices 9 (read API), 10 (admin API), 11 (docs) → ⏸ Phase 1 review.
