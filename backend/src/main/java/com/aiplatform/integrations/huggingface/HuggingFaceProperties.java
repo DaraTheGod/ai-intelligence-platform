@@ -23,6 +23,8 @@ import org.springframework.validation.annotation.Validated;
  * @param maxPause         longest pause allowed for a rate-limit window reset
  * @param organizations    approved creator allow-list (P-11, DECISIONS #29)
  * @param pipelineTags     approved pipeline tags (P-11)
+ * @param importApproved   a REAL import runs only when true. It stays false by default and is switched on only for
+ *                         the run the owner approved after reviewing the dry-run counts (DECISIONS #29).
  */
 @Validated
 @ConfigurationProperties(prefix = "app.sources.huggingface")
@@ -34,7 +36,8 @@ public record HuggingFaceProperties(
 		@Min(0) @Max(500) int minRemaining,
 		@NotNull Duration maxPause,
 		@NotEmpty List<String> organizations,
-		@NotEmpty List<String> pipelineTags) {
+		@NotEmpty List<String> pipelineTags,
+		boolean importApproved) {
 
 	public boolean hasToken() {
 		return token != null && !token.isBlank();

@@ -72,6 +72,11 @@ app:
                       HuggingFaceTB, apple, inclusionAI, xai-org, ai21labs, stepfun-ai, internlm, 01-ai,
                       SeaLLMs, aisingapore]
       pipeline-tags: [text-generation, image-text-to-text]
+      # A REAL import runs only with this set to true, and only for the run the owner approved after the dry run.
+      import-approved: false
+  identity:
+    # P-12 rule 5: owner-approved creator mappings (Hugging Face author -> our organization slug). Empty until approved.
+    organization-aliases: {}
   sync:
     # Background threads for sync jobs. Only one run per (source, job) at a time (database rule).
     executor-threads: 2

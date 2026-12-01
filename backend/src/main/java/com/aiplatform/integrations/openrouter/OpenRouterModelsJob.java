@@ -21,6 +21,9 @@ import com.aiplatform.catalogue.CatalogueWriteRepository.Target;
 import com.aiplatform.catalogue.CatalogueWriteRepository.TargetKind;
 import com.aiplatform.catalogue.CatalogueWriteRepository.Upserted;
 import com.aiplatform.common.json.CanonicalJson;
+import com.aiplatform.identity.CandidateService;
+import com.aiplatform.identity.IdentityResolver;
+import com.aiplatform.sources.SourceRepository;
 import com.aiplatform.sources.ClaimWriter;
 import com.aiplatform.sources.ClaimWriter.Claim;
 import com.aiplatform.sources.ClaimWriter.Subject;
@@ -61,15 +64,22 @@ public class OpenRouterModelsJob implements SyncJob {
 	private final ClaimWriter claims;
 	private final TransactionTemplate tx;
 	private final Clock clock;
+	private final IdentityResolver identity;
+	private final CandidateService candidates;
+	private final SourceRepository sources;
 
 	public OpenRouterModelsJob(OpenRouterClient client, SourceRecordWriter records, CatalogueWriteRepository catalogue,
-			ClaimWriter claims, TransactionTemplate tx, Clock clock) {
+			ClaimWriter claims, TransactionTemplate tx, Clock clock, IdentityResolver identity,
+			CandidateService candidates, SourceRepository sources) {
 		this.client = client;
 		this.records = records;
 		this.catalogue = catalogue;
 		this.claims = claims;
 		this.tx = tx;
 		this.clock = clock;
+		this.identity = identity;
+		this.candidates = candidates;
+		this.sources = sources;
 	}
 
 	@Override
@@ -128,22 +138,26 @@ public class OpenRouterModelsJob implements SyncJob {
 		// ---- store ----
 		Set<UUID> seenVariants = new HashSet<>();
 		Set<String> representedBases = new HashSet<>(bases.keySet());
+		Map<String, UUID> modelOfBase = new java.util.HashMap<>();
+		UUID huggingFace = sources.requireId("huggingface");
 		ctx.phase("storing models");
 		for (Item item : bases.values()) {
-			failures += storeSafely(ctx, item, () -> storeModel(ctx, item, null, now, seenVariants));
+			failures += storeSafely(ctx, item, () -> storeModel(ctx, item, null, now, seenVariants, modelOfBase, huggingFace));
 		}
 		ctx.phase("storing offerings (:free, :batch, ...)");
 		for (Item item : offerings) {
 			boolean representative = representedBases.add(item.id().base());   // first offering of an unlisted base
 			failures += storeSafely(ctx, item, () -> representative
-					? storeModel(ctx, item, item.id().offering(), now, seenVariants)
-					: storeOffering(ctx, item, now));
+					? storeModel(ctx, item, item.id().offering(), now, seenVariants, modelOfBase, huggingFace)
+					: storeOffering(ctx, item, now, modelOfBase));
 		}
 		ctx.phase("storing aliases");
 		for (Item item : aliases) {
 			failures += storeSafely(ctx, item, () -> storeAlias(ctx, item, now));
 		}
 
+		ctx.phase("looking for possible duplicates (owner review)");
+		candidates.detectSimilarNames();
 		if (failures == 0) {
 			ctx.phase("marking models not seen");
 			catalogue.markUnseenVariants(VARIANT_PREFIX, seenVariants);
@@ -174,7 +188,8 @@ public class OpenRouterModelsJob implements SyncJob {
 	 * Stores a model from its OpenRouter entry. {@code offering} is non-null when the model is only listed as an
 	 * offering (then the " (free)"/" (batch)" suffix is removed from the name).
 	 */
-	private WriteOutcome storeModel(SyncContext ctx, Item item, String offering, Instant now, Set<UUID> seenVariants) {
+	private WriteOutcome storeModel(SyncContext ctx, Item item, String offering, Instant now, Set<UUID> seenVariants,
+			Map<String, UUID> modelOfBase, UUID huggingFaceSourceId) {
 		OpenRouterModelId id = item.id();
 		JsonNode m = item.json();
 		StoredRecord rec = storeRecord(ctx, item, now);
@@ -187,11 +202,37 @@ public class OpenRouterModelsJob implements SyncJob {
 		if (offering != null) {
 			name = OpenRouterNormalizer.baseDisplayName(name, offering);
 		}
-		Upserted model = catalogue.upsertModel(new ModelData(id.base(), name != null ? name : id.base(), org.id(),
+		// Which model is this? (P-12 rules; same result whichever source synced first)
+		IdentityResolver.Resolution res = identity.forOpenRouter(ctx.sourceId(), huggingFaceSourceId, id.raw(), id.base(),
+				OpenRouterNormalizer.text(m, "hugging_face_id"));
+		ModelData data = new ModelData(res.newSlug(), name != null ? name : id.base(), org.id(),
 				OpenRouterNormalizer.isRouter(id, m) ? "router" : "model", OpenRouterNormalizer.text(m, "description"),
-				OpenRouterNormalizer.positiveLong(m, "context_length"), OpenRouterNormalizer.text(m, "knowledge_cutoff")), now);
+				OpenRouterNormalizer.positiveLong(m, "context_length"), OpenRouterNormalizer.text(m, "knowledge_cutoff"));
+		Upserted model;
+		if (res.modelId() == null) {
+			model = new Upserted(catalogue.createModel(data, now), true, true);
+		}
+		else {
+			boolean changed = catalogue.updateModel(res.modelId(), data, true, now);   // OpenRouter's name is authoritative
+			if (res.preferredSlug() != null) {
+				changed |= catalogue.renameModelIfFree(res.modelId(), res.preferredSlug());
+			}
+			model = new Upserted(res.modelId(), false, changed);
+		}
+		modelOfBase.put(id.base(), model.id());
+		for (UUID other : res.conflictsWith()) {
+			candidates.suggest(model.id(), other, res.conflictReason(),
+					"{\"openrouter_id\":\"" + id.raw() + "\",\"hugging_face_id\":\"" + String.valueOf(OpenRouterNormalizer.text(m, "hugging_face_id")) + "\"}");
+			ctx.warning(id.raw(), "IDENTITY_CONFLICT", null, "Possible duplicate kept separate for owner review ("
+					+ res.conflictReason() + ")");
+		}
 
-		ExternalIdLink link = link(ctx, "openrouter_model_id", id.raw(), new Target(TargetKind.MODEL, model.id()), now);
+		ExternalIdLink link = catalogue.ensureExternalId(ctx.sourceId(), "openrouter_model_id", id.raw(),
+				new Target(TargetKind.MODEL, model.id()), res.matchMethod(), now);
+		if (link.conflict()) {
+			ctx.warning(id.raw(), "ID_LINK_CONFLICT", null,
+					"openrouter_model_id already points to a different catalogue entry; existing link kept (no silent merge)");
+		}
 		Upserted variant = catalogue.upsertVariant(model.id(), "api_listing", VARIANT_PREFIX + id.base(), name, now);
 		seenVariants.add(variant.id());
 		String canonical = OpenRouterNormalizer.text(m, "canonical_slug");
@@ -223,8 +264,9 @@ public class OpenRouterModelsJob implements SyncJob {
 	}
 
 	/** An offering whose base model is listed: only its identifier and raw record are stored. */
-	private WriteOutcome storeOffering(SyncContext ctx, Item item, Instant now) {
-		UUID modelId = catalogue.findModelIdBySlug(item.id().base())
+	private WriteOutcome storeOffering(SyncContext ctx, Item item, Instant now, Map<String, UUID> modelOfBase) {
+		UUID modelId = java.util.Optional.ofNullable(modelOfBase.get(item.id().base()))
+			.or(() -> identity.modelOfExternalId(ctx.sourceId(), "openrouter_model_id", item.id().base()))
 			.orElseThrow(() -> new IllegalStateException("base model missing for offering"));
 		StoredRecord rec = storeRecord(ctx, item, now);
 		ExternalIdLink link = link(ctx, "openrouter_model_id", item.id().raw(), new Target(TargetKind.MODEL, modelId), now);
@@ -238,7 +280,8 @@ public class OpenRouterModelsJob implements SyncJob {
 		UUID modelId = null;
 		if (targetSlug != null) {
 			try {
-				modelId = catalogue.findModelIdBySlug(OpenRouterModelId.parse(targetSlug).base()).orElse(null);
+				String target = OpenRouterModelId.parse(targetSlug).base();
+				modelId = identity.modelOfExternalId(ctx.sourceId(), "openrouter_model_id", target).orElse(null);
 			}
 			catch (IllegalArgumentException ignored) {
 				// invalid target id: handled below as "not listed"

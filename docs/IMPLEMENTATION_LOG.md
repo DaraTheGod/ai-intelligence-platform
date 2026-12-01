@@ -4,7 +4,7 @@ Claude Code should update this file after every approved implementation task.
 
 ## Status
 - Phase: 1, Data Foundation (plan revision 2 approved 2026-12-01)
-- Implementation: slices 1–6 of 11 complete. The real OpenRouter catalogue is imported in the dev database (601 models, 1,536 endpoints). Hugging Face: client and dry run only.
+- Implementation: slices 1–7 of 11 complete (+ P-14). The real OpenRouter catalogue is imported in the dev database (601 models, 1,536 endpoints). Hugging Face: client and dry run only.
 - Last updated: 2026-12-01
 
 ## Completed
@@ -281,12 +281,42 @@ Claude Code should update this file after every approved implementation task.
   - `mvnw verify` → exit code 0, **unit 102/102, integration 65/65, BUILD SUCCESS**
 - Dev database: V8 is applied on the next app start. The 31 real time tiers are stored on the next endpoints refresh (after 24 h or a forced run). No extra real calls were made for this.
 
+## 2026-12-01: Slice 7 complete (identity resolution + Hugging Face write path; fake servers only)
+- `identity/IdentityResolver` implements the owner-approved P-12 rules (DECISIONS #30), in order:
+  1. already linked by the source's own id
+  2. **explicit reference**: OpenRouter `hugging_face_id` ↔ Hugging Face repo, in both sync orders
+  3. **exact slug only without conflict**: a conflict means the model already carries a different HF repo, or OpenRouter names another repo. A conflict gives a separate model (slug suffix `~or`/`~hf`) plus a review candidate.
+  4. otherwise a new model
+  - When OpenRouter attaches to a model created from Hugging Face, OpenRouter's slug is applied if free, so slugs don't depend on order.
+- `identity/CandidateService`: idempotent suggestions (ordered pair, never re-suggested once decided). Rule 4 detection: same creator organization, OpenRouter-only vs Hugging Face-only model, names equal after normalizing or differing only by a version label (`v0.3`, `2507`). **Suggestions only.**
+- `identity/ModelMergeService`: **owner-confirmed** merge in one transaction.
+  - The survivor is the OpenRouter-known model, otherwise the older one.
+  - Variants, endpoints, identifiers, claims (colliding current claims closed first), modalities, lineage (no self/duplicate links) and other pending candidates are moved.
+  - The merged row keeps `merged_into_model_id` as a redirect; the merge is logged with counts.
+  - `reject` records the decision.
+- `identity/IdentityProperties`: `app.identity.organization-aliases` (rule 5: only owner-approved mappings, e.g. a Hugging Face author to an OpenRouter organization). **Empty until approved.**
+- `HuggingFaceModelsJob` real import:
+  - per-repo transaction: raw record, organization, identity resolution, model (repo name never overrides OpenRouter's name), openness from gated status, `weights_original` variant with license/params/gated/sha/pipeline/library/languages/tags/dates, `hf_repo_id` identifier with its match method, variant claims with JSON paths, modalities from the pipeline mapping
+  - then lineage (finetune/merge; quantized/adapter excluded), similar-name candidates, and not-seen marking per allow-listed organization
+  - **Runs only with `app.sources.huggingface.import-approved=true`** (default false); otherwise `NOT_ALLOWED_YET`
+- `OpenRouterModelsJob` now uses the resolver, records the match method on `openrouter_model_id`, warns on identity conflicts, resolves offerings and aliases through identifiers, and runs candidate detection.
+- `CatalogueWriteRepository`: `createModel`, `updateModel` (name authority flag), `renameModelIfFree`, `setOpenness`, `upsertHfVariant`, `hfReposOfModel`, `ensureLineage`.
+- Tests:
+  - new unit test `CandidateServiceTest` 4 (base vs instruct are NOT suggested)
+  - new integration test `IdentityResolutionIT` 5, with fake OpenRouter + Hugging Face:
+    - expected identities for every rule
+    - **same grouping, candidates and slugs whichever source runs first**
+    - rerunning both sources changes nothing
+    - owner merge moves everything and keeps a redirect; a later HF sync makes no duplicate; a second confirm is refused
+    - a rejected suggestion is never raised again
+  - `cmd /c "...\mvnw.cmd -B -ntp verify"` → exit code 0, **unit 106/106, integration 70/70, BUILD SUCCESS**
+- No real Hugging Face request was made; no real import is possible without the owner's flag.
+
 ## Current blockers (as of 2026-12-01, end of slice 1)
 - None for slice 2.
 - Not blocking: the Artificial Analysis Data Platform Terms PDF could not be machine-read (a manual read is only needed before any reuse decision).
 - Before any public release: review OpenRouter's data-reuse terms (DECISIONS #33).
 
 ## Next action
-- Owner decision: P-14 (time-of-day price tiers, V8).
-- Slice 7: identity resolution (P-12 rules, lineage, candidates, merges, field precedence) and the Hugging Face write path (fixtures only).
-- Then the ⏸ slice 8 review stop: real Hugging Face dry run, owner approves counts, real import, candidate review.
+- Slice 8: Hugging Face `linked-repos` job (OpenRouter-linked repos outside the allow-list), then the ⏸ **slice 8 review stop**: REAL Hugging Face dry run (anonymous, free), owner approves the counts and any organization aliases, approved import, candidate review.
+- Before Phase 1 ends: Artificial Analysis-inspired gap analysis + revised six-phase roadmap for owner review (DECISIONS #42).

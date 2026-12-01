@@ -102,7 +102,7 @@ class HuggingFaceDryRunIT {
 	}
 
 	@Test
-	void realImportIsRefusedUntilIdentityRulesExist() throws Exception {
+	void realImportIsRefusedWithoutTheOwnersApprovalFlag() throws Exception {
 		SyncRun r = run(false);
 
 		assertThat(r.status()).isEqualTo(SyncStatus.FAILED);
