@@ -346,11 +346,27 @@ Claude Code should update this file after every approved implementation task.
 - PostgreSQL was restarted manually (crash recovery completed normally).
 - Not done by instruction: Hugging Face import, Phase 2, paid calls, GitHub push.
 
+## 2026-12-01: Round 7: final Hugging Face import selection report (read-only; nothing imported)
+- Decisions recorded (DECISIONS #48-53): D-2 scope = ≥5,000 downloads (30 days) + exceptions (OpenRouter-linked; aisingapore/SeaLLMs), additive; D-3 not authorized; 12 aliases stay unmapped; Option A identity rule; push only after Phase 1 closes.
+- Read-only preview: SELECT-only export (read-only session) + anonymous Hugging Face GETs (56 list + 101 repo, run twice) + a standalone script mirroring the Java rules. It reproduces the app's dry-run figures (2,888 / 604 / 617 / 97 / 59).
+- Result:
+  - **761 selected**: 575 new Hugging Face-only models, 185 joining OpenRouter models (explicit), 1 conflict for review (Voxtral named by two OpenRouter models)
+  - 4 inaccessible (401); 612 derivatives excluded
+- Reconciliations:
+  - 94 vs 93 = `baidu/ernie-5.5-flash-preview` has an empty OpenRouter endpoint list
+  - 97 vs 59 = full table of all 200 named repos
+- **Gaps found (presented for approval, not changed):**
+  - G1: no threshold/exception filter
+  - G2: linked-repos job skips allow-list-author repos outside the listing (28)
+  - G3: renamed repos in the listing (2 false Llama conflicts + 1 Cohere duplicate)
+  - G4: OpenRouter-linked derivatives excluded (decision)
+- Files: `docs/reports/2026-12-01_hf_import_selection_report.md`, `..._hf_import_preview.csv` (761 rows), `..._not_selected_or_excluded.csv`.
+- No database writes, no code/schema changes, no import, no push, no paid calls.
+
 ## Current blockers (as of 2026-12-01, end of slice 1)
 - None for slice 2.
 - Not blocking: the Artificial Analysis Data Platform Terms PDF could not be machine-read (a manual read is only needed before any reuse decision).
 - Before any public release: review OpenRouter's data-reuse terms (DECISIONS #33).
 
 ## Next action
-- ⏸ Owner: D-2 final Hugging Face import scope + D-3 approval (see `docs/reports/2026-12-01_hf_thresholds_and_aliases.md`). Then: import exactly that scope, report, identity review → Phase 1 closed.
-- Phase 2 only after explicit owner approval (DECISIONS #46).
+- ⏸ Owner: approve G1-G3 (and decide G4) from `docs/reports/2026-12-01_hf_import_selection_report.md` §11. Then implement + re-verify the preview, then D-3 authorization, import, report → Phase 1 closed → push.

@@ -99,6 +99,25 @@
     - Phase 1 boundaries are unchanged; no premature Phase 2 features.
 47. **Execution limits for this round:** no Hugging Face import, no Phase 2, no paid calls or purchases, **no push to GitHub**, no scope expansion without asking.
 
+## Approved by the product owner: round 7 (2026-12-01)
+48. **D-2 final Hugging Face import scope:**
+    - **Threshold:** ≥ 5,000 downloads in the last 30 days.
+    - **Exceptions, regardless of downloads:**
+      1. all repositories explicitly linked by OpenRouter (`hugging_face_id`)
+      2. all eligible repositories from `aisingapore` and `SeaLLMs`
+    - The exceptions are **additive**. A repository qualifying through several rules is counted and imported **once**.
+    - Allow-list, pipeline tags and derivative exclusions are otherwise unchanged.
+49. **D-3: import NOT authorized yet.** First, a final selection report plus a per-repository import preview file for owner review. Then explicit approval before any import.
+50. **Creator aliases:** keep the 12 unverified pairs **unmapped** (only `deepseek-ai`→deepseek and `perplexity-ai`→perplexity are mapped, #43).
+51. **Cross-source model identity, confirmed Option A:**
+    - auto-match only with strong evidence
+    - uncertain or conflicting matches go to manual review
+    - source IDs and provenance are preserved
+    - **creator identities are never merged just because model identities match**
+    - P-12 rules are not broadened without presenting the change for approval
+52. **GitHub:** push only after Phase 1 is fully closed.
+53. **Limits for this round:** decision documentation, read-only verification and the import preview only. No Hugging Face import, no database writes, no code or schema changes, no Phase 2, no push, no paid calls.
+
 ## Decisions Claude must not make silently
 - Authentication provider and deployment model.
 - Whether user accounts are required in the first MVP.
