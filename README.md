@@ -93,6 +93,21 @@ cd backend
 - API explorer (Swagger UI): http://127.0.0.1:8080/swagger-ui.html
 - Admin routes (`/api/v1/admin/**`) require `ADMIN_USERNAME` / `ADMIN_PASSWORD` from `.env`.
 
+### Run catalogue syncs from the command line
+Until the admin API exists (Phase 1 slice 10), syncs are started with the command-line runner. It runs the listed jobs in order, prints progress and problems, then exits. From `backend/`, after `.\mvnw.cmd package`:
+```powershell
+# Dry run: count what would change, write nothing (1 free request for models; 0 for endpoints)
+java -jar target\platform-backend-0.0.1-SNAPSHOT.jar --spring.main.web-application-type=none `
+  --app.sync.cli-jobs=openrouter:providers,openrouter:models,openrouter:endpoints --app.sync.cli-dry-run=true
+
+# Real run: anonymous, free GET requests only. Endpoints take ~1 request/second (~12 minutes the first time).
+java -jar target\platform-backend-0.0.1-SNAPSHOT.jar --spring.main.web-application-type=none `
+  --app.sync.cli-jobs=openrouter:providers,openrouter:models,openrouter:endpoints
+```
+- Add `--app.sync.cli-force=true` to refetch endpoint lists that are still fresh (less than 24 h old).
+- Order matters: `providers` → `models` → `endpoints`.
+- Artificial Analysis is refused by design (link-only, P-3).
+
 ## 6. Important rules
 
 - Never invent model specifications, prices, benchmark scores, provider availability, or performance results.

@@ -198,6 +198,72 @@ public class CatalogueWriteRepository {
 			.param(seenProviderIds.toArray(UUID[]::new)).update();
 	}
 
+	// ------------------------------------------------------------------ endpoints
+
+	/** Endpoint fields as stated by the access source (null = not stated). */
+	public record EndpointData(UUID modelId, UUID providerId, UUID accessSourceId, String externalModelId,
+			String externalTag, String offeringVariant, String providerNameRaw, String displayName, String quantization,
+			Long contextLengthTokens, Long maxPromptTokens, Long maxCompletionTokens, String supportedParametersJson,
+			Integer statusRaw) {
+	}
+
+	public Upserted upsertEndpoint(EndpointData e, Instant seenAt) {
+		OffsetDateTime seen = utc(seenAt);
+		Optional<UUID> existing = jdbc.sql("""
+				SELECT id FROM endpoints WHERE access_source_id = ? AND external_model_id = ? AND external_tag = ?""")
+			.params(e.accessSourceId(), e.externalModelId(), e.externalTag()).query(UUID.class).optional();
+		if (existing.isEmpty()) {
+			UUID id = jdbc.sql("""
+					INSERT INTO endpoints (model_id, provider_id, access_source_id, external_model_id, external_tag,
+					    offering_variant, provider_name_raw, display_name, quantization, context_length_tokens,
+					    max_prompt_tokens, max_completion_tokens, supported_parameters, status_raw, listing_status, last_seen_at)
+					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?, 'listed', ?) RETURNING id""")
+				.params(e.modelId(), e.providerId(), e.accessSourceId(), e.externalModelId(), e.externalTag(),
+						e.offeringVariant(), e.providerNameRaw(), e.displayName(), e.quantization(), e.contextLengthTokens(),
+						e.maxPromptTokens(), e.maxCompletionTokens(), e.supportedParametersJson(), e.statusRaw(), seen)
+				.query(UUID.class).single();
+			return new Upserted(id, true, true);
+		}
+		int changed = jdbc.sql("""
+				UPDATE endpoints SET model_id = ?, provider_id = ?, offering_variant = ?, provider_name_raw = ?,
+				    display_name = ?, quantization = ?, context_length_tokens = ?, max_prompt_tokens = ?,
+				    max_completion_tokens = ?, supported_parameters = ?::jsonb, status_raw = ?, listing_status = 'listed'
+				WHERE id = ? AND (model_id IS DISTINCT FROM ? OR provider_id IS DISTINCT FROM ?
+				    OR offering_variant IS DISTINCT FROM ? OR provider_name_raw IS DISTINCT FROM ?
+				    OR display_name IS DISTINCT FROM ? OR quantization IS DISTINCT FROM ?
+				    OR context_length_tokens IS DISTINCT FROM ? OR max_prompt_tokens IS DISTINCT FROM ?
+				    OR max_completion_tokens IS DISTINCT FROM ? OR supported_parameters IS DISTINCT FROM ?::jsonb
+				    OR status_raw IS DISTINCT FROM ? OR listing_status <> 'listed')""")
+			.params(e.modelId(), e.providerId(), e.offeringVariant(), e.providerNameRaw(), e.displayName(),
+					e.quantization(), e.contextLengthTokens(), e.maxPromptTokens(), e.maxCompletionTokens(),
+					e.supportedParametersJson(), e.statusRaw(), existing.get(),
+					e.modelId(), e.providerId(), e.offeringVariant(), e.providerNameRaw(), e.displayName(),
+					e.quantization(), e.contextLengthTokens(), e.maxPromptTokens(), e.maxCompletionTokens(),
+					e.supportedParametersJson(), e.statusRaw())
+			.update();
+		touchLastSeen("endpoints", existing.get(), seen);
+		return new Upserted(existing.get(), false, changed > 0);
+	}
+
+	/** The model an existing endpoint belongs to, if the endpoint exists. */
+	public Optional<UUID> findEndpointModel(UUID accessSourceId, String externalModelId, String externalTag) {
+		return jdbc.sql("SELECT model_id FROM endpoints WHERE access_source_id = ? AND external_model_id = ? AND external_tag = ?")
+			.params(accessSourceId, externalModelId, externalTag).query(UUID.class).optional();
+	}
+
+	public Optional<UUID> findEndpointId(UUID accessSourceId, String externalModelId, String externalTag) {
+		return jdbc.sql("SELECT id FROM endpoints WHERE access_source_id = ? AND external_model_id = ? AND external_tag = ?")
+			.params(accessSourceId, externalModelId, externalTag).query(UUID.class).optional();
+	}
+
+	/** Endpoints of this model and access source that were not in the latest list become 'not_seen'. */
+	public int markUnseenEndpoints(UUID modelId, UUID accessSourceId, Collection<UUID> seenEndpointIds) {
+		return jdbc.sql("""
+				UPDATE endpoints SET listing_status = 'not_seen'
+				WHERE model_id = ? AND access_source_id = ? AND listing_status = 'listed' AND NOT (id = ANY (?))""")
+			.params(modelId, accessSourceId, seenEndpointIds.toArray(UUID[]::new)).update();
+	}
+
 	// ------------------------------------------------------------------ external ids
 
 	/** Result of {@link #ensureExternalId}: {@code conflict} = the id already points to a DIFFERENT entity. */

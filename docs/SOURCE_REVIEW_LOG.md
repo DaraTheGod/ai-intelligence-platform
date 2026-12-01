@@ -50,6 +50,13 @@ Review status of this log: **Phase 0 desk review, 2026-12-01.** Pages were read 
 - A 429 carries the `RateLimit` headers. Always send `HF_TOKEN`.
 - ToS: https://huggingface.co/terms-of-service. Content stays owned by its uploader, and license notices must not be removed. Treat metadata as creator-provided.
 
+### OpenRouter details observed in real anonymous responses (2026-12-01; used by slices 4–5)
+- `links.details` is OpenRouter's own endpoint-list address. It uses the dated `canonical_slug`, and **plain and offering ids share it** (`liquid/lfm-3-1.7b` and `liquid/lfm-3-1.7b:free` both → `/api/v1/models/liquid/lfm-3-1.7b-20261106/endpoints`). Each address is fetched once.
+- Aliases (`~…`) carry `alias_target` as an object `{name, slug}`.
+- Each endpoint entry states its own `model_id`, `provider_name`, `tag` (e.g. `<provider>/<quantization>`), `quantization`, `pricing`, limits, `status` (an integer with undocumented meaning, stored raw), and live `uptime_*`, `latency_*` and `throughput_*` figures. **The live figures are not stored in Phase 1.**
+- Pricing keys seen in model objects: prompt, completion, image, audio, input_audio_cache, web_search, internal_reasoning, input_cache_read, input_cache_write, input_cache_write_1h, image_token, image_output, audio_output, request, overrides (tiers by `min_prompt_tokens`). Endpoint entries add `discount` (a number).
+- **Units:** only prompt and completion (USD per token) and request (per request) are documented. All other components are stored with unit `unknown`.
+
 ### Hugging Face list API (verified by anonymous GET, 2026-12-01)
 - `GET https://huggingface.co/api/models?author=…&pipeline_tag=…&sort=downloads&direction=-1&limit=…&expand[]=cardData&expand[]=safetensors&expand[]=tags&…` works.
 - Pagination: a cursor in the `Link: <…&cursor=…>; rel="next"` response header.

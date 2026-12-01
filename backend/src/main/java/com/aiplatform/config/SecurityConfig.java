@@ -1,5 +1,6 @@
 package com.aiplatform.config;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -24,6 +25,7 @@ import org.springframework.security.web.SecurityFilterChain;
  * No sessions or cookies are used, so CSRF protection (which defends cookie-based logins) is not needed.
  */
 @Configuration
+@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)   // not needed for command-line sync runs
 public class SecurityConfig {
 
 	@Bean

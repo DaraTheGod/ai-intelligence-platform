@@ -76,6 +76,22 @@ public class OpenRouterClient {
 		return List.copyOf(data.values());
 	}
 
+	/**
+	 * Endpoints of one model. {@code detailsPath} is OpenRouter's own {@code links.details} value, e.g.
+	 * {@code /api/v1/models/liquid/lfm-3-1.7b-20261106/endpoints}; it is used as given (not reconstructed).
+	 */
+	public JsonNode getEndpoints(String detailsPath) {
+		return get(relativeToBase(detailsPath), "openrouter GET " + detailsPath);
+	}
+
+	/** Our base URL already ends with /api/v1, and links.details starts with it: strip that prefix once. */
+	static String relativeToBase(String detailsPath) {
+		if (detailsPath == null || !detailsPath.startsWith("/api/v1/") || detailsPath.contains("..")) {
+			throw new ExternalCallException("UNEXPECTED_DETAILS_PATH", null, "unexpected links.details path", null);
+		}
+		return detailsPath.substring("/api/v1".length());
+	}
+
 	private JsonNode get(String pathOrUrl, String operation) {
 		JsonNode body = retry.execute(operation, () -> pathOrUrl.startsWith("http")
 				? http.get().uri(URI.create(pathOrUrl)).retrieve().body(JsonNode.class)

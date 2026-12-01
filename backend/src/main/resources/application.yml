@@ -52,6 +52,10 @@ app:
       # Phase 1: anonymous, free catalogue GET requests only (no API key).
       base-url: https://openrouter.ai/api/v1
       max-pages: 50
+      # One request per model's endpoint list; 1s apart (~12 minutes for all models).
+      endpoints-request-interval: 1s
+      # Endpoint lists fetched within this period are not fetched again unless the run is "forced".
+      endpoints-stale-after: 24h
   sync:
     # Background threads for sync jobs. Only one run per (source, job) at a time (database rule).
     executor-threads: 2

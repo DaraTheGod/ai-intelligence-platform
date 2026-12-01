@@ -4,7 +4,7 @@ Claude Code should update this file after every approved implementation task.
 
 ## Status
 - Phase: 1, Data Foundation (plan revision 2 approved 2026-12-01)
-- Implementation: slices 1–4 of 11 complete (foundation, schema, sync engine, OpenRouter providers/models). No real catalogue data imported yet.
+- Implementation: slices 1–5 of 11 complete (foundation, schema, sync engine, OpenRouter providers/models/endpoints). No real catalogue data imported yet; waiting at the slice 5 review stop.
 - Last updated: 2026-12-01
 
 ## Completed
@@ -190,10 +190,48 @@ Claude Code should update this file after every approved implementation task.
   - new integration test `OpenRouterCatalogueSyncIT` 10: idempotency (0 new rows, 10 unchanged on the 2nd run), offerings/aliases/routers, modalities, no Artificial Analysis data stored, empty HF id = unknown, change → updated + claim history, disappeared → not_seen, dry run writes nothing, upstream 503 → failed with a safe summary, `links.next` pagination
   - `cmd /c "...\mvnw.cmd -B -ntp verify"` → exit code 0, **unit 73/73, integration 53/53, BUILD SUCCESS**
 
+## 2026-12-01: Slice 5 complete (OpenRouter endpoints + exact prices; fake server only). ⏸ Review stop next
+- Real-data findings that shaped the design (anonymous samples; see SOURCE_REVIEW_LOG):
+  - `links.details` is shared by plain and offering ids → fetch each address once; aliases skipped
+  - 86 models have tiered `overrides`
+  - endpoints carry live uptime/latency/throughput figures
+- New code:
+  - `integrations/openrouter/PriceParser`:
+    - exact `BigDecimal` plus raw text; `"-1"` → variable with no amount; `overrides` → tier rows
+    - units only where documented (prompt/completion per_token, request per_request), otherwise `unknown`
+    - unknown component → `other` plus raw key
+    - unreadable or negative values are reported, never stored as 0
+  - `catalogue/PriceRepository.syncPrices`: one current price per (endpoint, component, tier); a change closes the old row and opens a new one (history); a component no longer offered is closed; identical data writes nothing
+  - `CatalogueWriteRepository`: `upsertEndpoint`, `findEndpointId`, `findEndpointModel`, `markUnseenEndpoints`
+  - `OpenRouterClient.getEndpoints(links.details)`: the path is used as given and validated (must start with `/api/v1/`, no `..`)
+  - `OpenRouterEndpointsJob`:
+    - candidates are distinct `links.details` of stored, listed, non-alias models
+    - fetched only if never fetched, older than `endpoints-stale-after` (24 h), or forced
+    - requests spaced by `endpoints-request-interval` (1 s)
+    - per-address transaction: raw record without live figures, endpoints, prices, not-seen marking
+    - an endpoint is linked to **the model its own `model_id` names** (order-independent); it falls back to the list's model
+    - an endpoint is processed **once per run** even if several lists contain it (prevents price flip-flop)
+    - an existing endpoint is **never silently moved** to another model (`ENDPOINT_MODEL_CONFLICT` warning)
+    - unknown provider name → kept without a provider link plus a `PROVIDER_NOT_MATCHED` warning (never guessed)
+    - 404 → skipped; 5xx → failed item (run partially_succeeded)
+    - dry run makes **no** endpoint requests and reports addresses, would-fetch count and estimated seconds
+  - `sources/SyncCommandLineRunner`: runs `--app.sync.cli-jobs=source:job,...` in order with live progress and the first 25 problems, then exits (0 = ok, 1 = failed/refused); only active when the property is given
+- **Additions not in the original slice plan (needed for the review run):** the command-line runner, because the admin API comes in slice 10. **Fix found by a smoke test:** `SecurityConfig` is now only loaded for servlet web apps, so command-line runs without a web server start correctly.
+- Not yet verified with real data (to check at the review run):
+  - whether free/batch offerings appear as separate endpoint entries (`offering_variant` stays null unless stated)
+  - provider-name matching rate
+  - meaning of `status` codes (stored raw)
+- Fixtures: `endpoints_lfm.json` (real response shape; tier, `discount`, `-1`, a garbage value, an unknown provider, live figures present) and `endpoints_generic.json`.
+- Tests:
+  - new unit tests: `PriceParserTest` 8, `SyncCommandLineRunnerTest` 2
+  - new integration test `OpenRouterEndpointsSyncIT` 9: one fetch per address, aliases not fetched, exact prices/units/tiers/variable, unknown provider not guessed, no live figures stored, fresh lists not refetched, forced identical refetch changes nothing, price history, disappeared endpoint → not_seen, dry run makes no requests, endpoint linked to the model it names, never moved across runs, 404 skipped vs 500 partial
+  - `cmd /c "...\mvnw.cmd -B -ntp verify"` → exit code 0, **unit 83/83, integration 62/62, BUILD SUCCESS**
+  - CLI smoke test (no network): `--app.sync.cli-jobs=artificial_analysis:models` → `REFUSED: Syncing is not enabled for source 'artificial_analysis'`, exit code 1, as designed
+
 ## Current blockers (as of 2026-12-01, end of slice 1)
 - None for slice 2.
 - Not blocking: the Artificial Analysis Data Platform Terms PDF could not be machine-read (a manual read is only needed before any reuse decision).
 - Before any public release: review OpenRouter's data-reuse terms (DECISIONS #33).
 
 ## Next action
-Slice 5: OpenRouter endpoints + prices job (fixtures only), then the ⏸ **slice 5 review stop: first real anonymous OpenRouter sync with the owner watching**.
+⏸ **Slice 5 review stop:** with the owner, do the first REAL anonymous, free OpenRouter sync (dry run first, then the real run of providers → models → endpoints ≈ 12–15 min), then review the results together. Slice 6 (Hugging Face) follows after approval.
