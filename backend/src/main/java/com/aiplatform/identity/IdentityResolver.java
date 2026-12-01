@@ -115,7 +115,8 @@ public class IdentityResolver {
 		String slug = lower(repoId);
 		if (claimants.size() > 1) {
 			// Two OpenRouter models name the same repo: link to neither; let the owner decide.
-			return new Resolution(null, "source_native", freeSlug(slug), null, claimants, "conflicting_explicit_reference");
+			// "~hf" marks it as the Hugging Face side of an unresolved conflict (a plain numeric suffix could look like a version).
+			return new Resolution(null, "source_native", freeSlug(slug + "~hf"), null, claimants, "conflicting_explicit_reference");
 		}
 		Optional<UUID> bySlug = modelBySlug(slug);
 		if (bySlug.isEmpty()) {

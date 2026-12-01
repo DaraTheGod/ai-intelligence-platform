@@ -245,7 +245,7 @@ Before anything is written, a **dry run** reports how many repos would be import
 | OpenRouter | `models` | 1 (all 734, all modalities); follows `links.next` if they ever paginate | Unchanged payload hash → no database writes |
 | OpenRouter | `endpoints` | ≈734 the first time, then only what's needed | Refetch a model's endpoints only if its `/models` entry changed, it's new, or the last fetch is older than 24 h (configurable). `force=true` refetches all. Throttled to 1 request/second. |
 | Hugging Face | `models` | ≈1–3 list calls per organization (up to 1000 repos per page, with `expand[]`) | No per-repo calls for allow-listed organizations, because `expand[]` returns everything needed |
-| Hugging Face | `linked-repos` | Only OpenRouter-linked repos not covered by the organization lists | Skips repos fetched in the last 24 h unless forced; reads `RateLimit` headers and slows down before hitting the limit |
+| Hugging Face | `linked-repos` *(merged into `models` on 2026-12-01, DECISIONS #57)* | Only OpenRouter-linked repos not covered by the organization lists | Skips repos fetched in the last 24 h unless forced; reads `RateLimit` headers and slows down before hitting the limit |
 
 The recommended order is OpenRouter `providers` → `models` → `endpoints` → Hugging Face `models` → `linked-repos`. **Any order gives the same final catalogue.** A test proves this.
 

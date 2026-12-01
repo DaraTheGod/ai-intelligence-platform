@@ -21,10 +21,15 @@ import org.springframework.validation.annotation.Validated;
  * @param maxPages         safety limit per organization + pipeline tag
  * @param minRemaining     when the RateLimit header says fewer requests remain, pause until the window resets
  * @param maxPause         longest pause allowed for a rate-limit window reset
- * @param organizations    approved creator allow-list (P-11, DECISIONS #29)
+ * @param organizations    SEED creator list (P-11, DECISIONS #29). Not the only path: see discoverLinkedCreators
  * @param pipelineTags     approved pipeline tags (P-11)
  * @param importApproved   a REAL import runs only when true. It stays false by default and is switched on only for
  *                         the run the owner approved after reviewing the dry-run counts (DECISIONS #29).
+ * @param minDownloads     D-2 selection (DECISIONS #48): a listed repo is selected with at least this many downloads in
+ *                         the last 30 days. 0 = no threshold. Downloads are used for selection only, never stored.
+ * @param alwaysIncludeOrganizations D-2 exception 2: every eligible repo of these creators is selected
+ * @param discoverLinkedCreators     DECISIONS #56: every Hugging Face creator that OpenRouter links to is listed too,
+ *                         so new creators are found automatically on every run
  */
 @Validated
 @ConfigurationProperties(prefix = "app.sources.huggingface")
@@ -38,10 +43,12 @@ public record HuggingFaceProperties(
 		@NotEmpty List<String> organizations,
 		@NotEmpty List<String> pipelineTags,
 		boolean importApproved,
-		List<Long> reportDownloadThresholds) {
+		@Min(0) long minDownloads,
+		List<String> alwaysIncludeOrganizations,
+		boolean discoverLinkedCreators) {
 
 	public HuggingFaceProperties {
-		reportDownloadThresholds = reportDownloadThresholds == null ? List.of() : List.copyOf(reportDownloadThresholds);
+		alwaysIncludeOrganizations = alwaysIncludeOrganizations == null ? List.of() : List.copyOf(alwaysIncludeOrganizations);
 	}
 
 	public boolean hasToken() {
@@ -51,6 +58,7 @@ public record HuggingFaceProperties(
 	@Override
 	public String toString() {
 		return "HuggingFaceProperties[baseUrl=" + baseUrl + ", token=" + (hasToken() ? "<set>" : "<none>")
-				+ ", organizations=" + organizations.size() + ", pipelineTags=" + pipelineTags + "]";
+				+ ", organizations=" + organizations.size() + ", pipelineTags=" + pipelineTags + ", minDownloads=" + minDownloads
+				+ ", discoverLinkedCreators=" + discoverLinkedCreators + "]";
 	}
 }

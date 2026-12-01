@@ -136,8 +136,8 @@ public class HuggingFaceRepoImporter {
 					"Possible duplicate kept separate for owner review (" + res.conflictReason() + ")");
 		}
 
-		Upserted variant = catalogue.upsertHfVariant(modelId, VARIANT_PREFIX + r.repoId().toLowerCase(Locale.ROOT), r.repoId(),
-				new HfVariantData(json.path("safetensors").isObject() ? "safetensors" : null, r.parameterCount(),
+		Upserted variant = catalogue.upsertHfVariant(modelId, variantType(r), VARIANT_PREFIX + r.repoId().toLowerCase(Locale.ROOT),
+				r.repoId(), new HfVariantData(format(json, r), r.parameterCount(),
 						r.licenseValue(), r.licenseName(), r.licenseLink(), r.licenseOrigin(), r.gatedMode(), r.sha(),
 						r.pipelineTag(), r.libraryName(), jsonArray(r.languages()), jsonArray(r.tags()), r.createdAt(),
 						r.lastModified()), now);
@@ -206,8 +206,21 @@ public class HuggingFaceRepoImporter {
 	}
 
 	/** Read-only: the model the identity rules would place this repo in (null = a new model). */
-	public UUID previewModel(UUID huggingFace, UUID openRouter, String repoId) {
-		return identity.forHuggingFace(huggingFace, openRouter, repoId, List.of()).modelId();
+	public UUID previewModel(UUID huggingFace, UUID openRouter, String repoId, List<String> alsoKnownAs) {
+		return identity.forHuggingFace(huggingFace, openRouter, repoId, alsoKnownAs).modelId();
+	}
+
+	/** G4 (DECISIONS #57): OpenRouter-linked quantized repos are stored, marked as quantized weights. */
+	static String variantType(HfRepo r) {
+		return r.isQuantizedWeights() ? "weights_quantized" : "weights_original";
+	}
+
+	/** File format only where the repo states it: safetensors metadata, or the "gguf" tag. */
+	static String format(JsonNode json, HfRepo r) {
+		if (json.path("safetensors").isObject()) {
+			return "safetensors";
+		}
+		return r.tags().contains("gguf") ? "gguf" : null;
 	}
 
 	private static boolean isChange(WriteOutcome o) {

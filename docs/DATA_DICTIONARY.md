@@ -1,4 +1,4 @@
-# Data dictionary (implemented schema, migrations V1–V8)
+# Data dictionary (implemented schema, migrations V1–V9; V9 changes data only, no schema)
 
 The source of truth is `backend/src/main/resources/db/migration/` (every line is commented). For a guided tour, see `SCHEMA_WALKTHROUGH.md`. `DATABASE_DESIGN.md` is the original concept.
 

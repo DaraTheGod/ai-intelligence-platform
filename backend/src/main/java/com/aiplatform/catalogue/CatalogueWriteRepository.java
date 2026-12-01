@@ -218,24 +218,29 @@ public class CatalogueWriteRepository {
 			String libraryName, String languagesJson, String tagsJson, Instant sourceCreatedAt, Instant sourceLastModifiedAt) {
 	}
 
-	/** Upserts a Hugging Face weights variant ("huggingface:<repo>") of a model. */
-	public Upserted upsertHfVariant(UUID modelId, String variantKey, String displayName, HfVariantData d, Instant seenAt) {
-		Upserted base = upsertVariant(modelId, "weights_original", variantKey, displayName, seenAt);
+	/**
+	 * Upserts a Hugging Face weights variant ("huggingface:<repo>") of a model.
+	 * @param variantType weights_original or weights_quantized
+	 */
+	public Upserted upsertHfVariant(UUID modelId, String variantType, String variantKey, String displayName, HfVariantData d,
+			Instant seenAt) {
+		Upserted base = upsertVariant(modelId, variantType, variantKey, displayName, seenAt);
 		int changed = jdbc.sql("""
-				UPDATE model_variants SET model_id = ?, format = ?, parameter_count = ?,
+				UPDATE model_variants SET model_id = ?, variant_type = ?, format = ?, parameter_count = ?,
 				    parameter_count_origin = CASE WHEN ?::bigint IS NULL THEN NULL ELSE 'hf_safetensors_total' END,
 				    license_value = ?, license_name = ?, license_link = ?, license_origin = ?, gated_mode = ?, repo_sha = ?,
 				    pipeline_tag = ?, library_name = ?, languages = ?::jsonb, tags = ?::jsonb,
 				    source_created_at = ?, source_last_modified_at = ?
-				WHERE id = ? AND (model_id IS DISTINCT FROM ? OR format IS DISTINCT FROM ? OR parameter_count IS DISTINCT FROM ?
+				WHERE id = ? AND (model_id IS DISTINCT FROM ? OR variant_type IS DISTINCT FROM ? OR format IS DISTINCT FROM ?
+				    OR parameter_count IS DISTINCT FROM ?
 				    OR license_value IS DISTINCT FROM ? OR license_name IS DISTINCT FROM ? OR license_link IS DISTINCT FROM ?
 				    OR license_origin IS DISTINCT FROM ? OR gated_mode IS DISTINCT FROM ? OR repo_sha IS DISTINCT FROM ?
 				    OR pipeline_tag IS DISTINCT FROM ? OR library_name IS DISTINCT FROM ? OR languages IS DISTINCT FROM ?::jsonb
 				    OR tags IS DISTINCT FROM ?::jsonb OR source_created_at IS DISTINCT FROM ? OR source_last_modified_at IS DISTINCT FROM ?)""")
-			.params(modelId, d.format(), d.parameterCount(), d.parameterCount(), d.licenseValue(), d.licenseName(),
+			.params(modelId, variantType, d.format(), d.parameterCount(), d.parameterCount(), d.licenseValue(), d.licenseName(),
 					d.licenseLink(), d.licenseOrigin(), d.gatedMode(), d.repoSha(), d.pipelineTag(), d.libraryName(),
 					d.languagesJson(), d.tagsJson(), utc(d.sourceCreatedAt()), utc(d.sourceLastModifiedAt()), base.id(),
-					modelId, d.format(), d.parameterCount(), d.licenseValue(), d.licenseName(), d.licenseLink(),
+					modelId, variantType, d.format(), d.parameterCount(), d.licenseValue(), d.licenseName(), d.licenseLink(),
 					d.licenseOrigin(), d.gatedMode(), d.repoSha(), d.pipelineTag(), d.libraryName(), d.languagesJson(),
 					d.tagsJson(), utc(d.sourceCreatedAt()), utc(d.sourceLastModifiedAt()))
 			.update();

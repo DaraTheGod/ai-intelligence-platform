@@ -41,7 +41,7 @@
 | Method & route | Does |
 |---|---|
 | `GET /admin/sources` | Registry incl. reuse status and notes |
-| `GET /admin/jobs` | Available jobs (`openrouter/providers`, `openrouter/models`, `openrouter/endpoints`, `huggingface/models`, `huggingface/linked-repos`) |
+| `GET /admin/jobs` | Available jobs (`openrouter/providers`, `openrouter/models`, `openrouter/endpoints`, `huggingface/models`) |
 | `POST /admin/sources/{source}/jobs/{job}/runs?dryRun=&force=` | Start a background run → **202** + `runId` + `Location`. Artificial Analysis → 409. Hugging Face real import still refused unless `import-approved=true` (DECISIONS #45). |
 | `GET /admin/sync-runs?source=&status=`, `/admin/sync-runs/{id}`, `/admin/sync-runs/{id}/items` | Progress, counts, dry-run report, problems |
 | `POST /admin/sync-runs/{id}/cancel` | Stops after the current item |

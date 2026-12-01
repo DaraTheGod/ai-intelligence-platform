@@ -37,6 +37,11 @@ public final class HuggingFaceNormalizer {
 					|| tags.contains("gguf");
 		}
 
+		/** Quantized weights (a "quantized" base-model relation, or GGUF files): stored as variant type weights_quantized. */
+		public boolean isQuantizedWeights() {
+			return baseModels.stream().anyMatch(b -> b.relation() == Relation.QUANTIZED) || tags.contains("gguf");
+		}
+
 		/** Public non-gated weights → open_weights; gated → open_weights_gated; unknown otherwise. Observed, not inferred from the license. */
 		public String opennessStatus() {
 			if (gatedMode == null) {

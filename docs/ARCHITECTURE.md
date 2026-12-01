@@ -2,7 +2,7 @@
 
 > **Phase 1 as built (2026-12-01):**
 > - One Spring Boot 4.1 / Java 21 application with modules `common`, `config`, `sources` (sync engine), `catalogue` (data + read API), `identity` (P-12 rules, candidates, merges) and `integrations` (OpenRouter, Hugging Face).
-> - Native PostgreSQL 18; Flyway V1–V8; no Docker.
+> - Native PostgreSQL 18; Flyway V1–V9 (V9 = data correction only); no Docker.
 > - Jobs run in a bounded background pool, or via the command-line runner.
 > - The Python evaluation service and the Next.js frontend are not built yet (Phases 2–4 of `ROADMAP_REVISED.md`).
 

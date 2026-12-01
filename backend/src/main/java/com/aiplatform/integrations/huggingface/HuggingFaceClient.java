@@ -39,7 +39,7 @@ public class HuggingFaceClient {
 
 	/**
 	 * Fields requested per repo. Each was verified to work on 2026-12-01. "downloads" = downloads in the last
-	 * 30 days (huggingface_hub ModelInfo); it is used only for the owner's threshold comparison (DECISIONS #44)
+	 * 30 days (huggingface_hub ModelInfo); it is used only for the import selection (DECISIONS #48)
 	 * and is removed before anything is stored (it changes daily and is not a quality signal).
 	 */
 	static final List<String> EXPAND = List.of("cardData", "safetensors", "tags", "pipeline_tag", "gated",
@@ -108,12 +108,19 @@ public class HuggingFaceClient {
 		return all;
 	}
 
-	/** One repo by id (used for OpenRouter-linked repos outside the allow-list, slice 8). */
+	/**
+	 * One repo by id, with the same selected fields as the list (verified 2026-12-01: {@code expand[]} works here too).
+	 * A renamed repo is redirected (HTTP 307) and the answer carries the NEW id.
+	 */
 	public JsonNode getModel(String repoId) {
 		if (!repoId.matches("^[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*$")) {
 			throw new ExternalCallException("INVALID_REPO_ID", null, "not a Hugging Face repo id", null);
 		}
-		URI uri = URI.create(props.baseUrl() + "/models/" + repoId);
+		StringBuilder url = new StringBuilder(props.baseUrl()).append("/models/").append(repoId).append('?');
+		for (int i = 0; i < EXPAND.size(); i++) {
+			url.append(i == 0 ? "" : "&").append("expand%5B%5D=").append(enc(EXPAND.get(i)));
+		}
+		URI uri = URI.create(url.toString());
 		ResponseEntity<JsonNode> response = retry.execute("huggingface GET /models/" + repoId,
 				() -> request(uri).toEntity(JsonNode.class));
 		respectRateLimit(response.getHeaders());

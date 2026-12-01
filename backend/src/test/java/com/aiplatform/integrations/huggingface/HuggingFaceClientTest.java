@@ -47,7 +47,7 @@ class HuggingFaceClientTest {
 
 	private HuggingFaceClient client(String token) {
 		HuggingFaceProperties props = new HuggingFaceProperties(server.baseUrl() + "/api", token, 2, 5, 20,
-				Duration.ofSeconds(300), List.of("Qwen"), List.of("text-generation"), false, List.of());
+				Duration.ofSeconds(300), List.of("Qwen"), List.of("text-generation"), false, 5000, List.of(), true);
 		HuggingFaceClient c = new HuggingFaceClient(new HttpClientConfig().externalRestClientFactory(http),
 				new RetryingHttpExecutor(http, Clock.systemUTC()), props);
 		c.setPauser(pauses::add);
@@ -123,7 +123,7 @@ class HuggingFaceClientTest {
 	@Test
 	void tokenNeverAppearsInToString() {
 		HuggingFaceProperties p = new HuggingFaceProperties("https://x/api", "hf_secret_value", 10, 1, 1,
-				Duration.ofSeconds(1), List.of("a"), List.of("b"), false, List.of());
+				Duration.ofSeconds(1), List.of("a"), List.of("b"), false, 0, List.of(), false);
 		assertThat(p.toString()).doesNotContain("hf_secret_value").contains("<set>");
 	}
 }

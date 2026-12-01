@@ -4,7 +4,7 @@ Claude Code should update this file after every approved implementation task.
 
 ## Status
 - Phase: 1, Data Foundation (plan revision 2 approved 2026-12-01)
-- Implementation: slices 1–11 complete (+ P-14). Phase 1 review written; Hugging Face import waits for the owner's scope decision. The real OpenRouter catalogue is imported in the dev database (601 models, 1,536 endpoints). Hugging Face: client and dry run only.
+- Implementation: **Phase 1 complete** (slices 1–11, P-14, G1–G4, creator discovery, Hugging Face import). Dev database: 1,234 models (601 OpenRouter + 633 Hugging Face-only), 828 Hugging Face repos, 1,536 endpoints, 7,528 prices. Waiting: owner approval to push to GitHub; Phase 2 plan.
 - Last updated: 2026-12-01
 
 ## Completed
@@ -363,10 +363,34 @@ Claude Code should update this file after every approved implementation task.
 - Files: `docs/reports/2026-12-01_hf_import_selection_report.md`, `..._hf_import_preview.csv` (761 rows), `..._not_selected_or_excluded.csv`.
 - No database writes, no code/schema changes, no import, no push, no paid calls.
 
+## 2026-12-01: Finishing Phase 1: G1–G4, creator discovery, Hugging Face import (owner said "go")
+- Decisions by Claude under #55, recorded as DECISIONS #56–59 (owner direction #54–55 recorded first).
+- **Code:**
+  - `HuggingFaceModelsJob` rewritten into one rule-based flow:
+    1. list the seed creators
+    2. fetch every OpenRouter-named repo the listings missed (G2), following renames as "also known as" (G3)
+    3. discover the creators of OpenRouter-linked repos (#56)
+    4. select: ≥5,000 downloads OR OpenRouter-linked OR aisingapore/SeaLLMs OR already imported (G1)
+  - OpenRouter-linked derivatives are included (G4), stored as `weights_quantized` when quantized/GGUF.
+  - `HuggingFaceLinkedReposJob` removed (merged in), along with the threshold comparison report.
+  - Settings: `min-downloads`, `always-include-organizations`, `discover-linked-creators`.
+  - `getModel` now requests the same `expand[]` fields as the list (verified by anonymous GET, including through a rename redirect).
+  - `IdentityResolver`: conflict models get the `~hf` marker (#59). Migration **V9** renames the model created by the old rule (data only).
+- **Tests:**
+  - new `HuggingFaceSelectionIT`: selection, discovery, renames, 404/401, G4, a stays-tracked check, idempotency, conflict marker
+  - `HuggingFaceDryRunIT` updated; `HuggingFaceLinkedReposIT` removed (its cases moved into the new test)
+  - `cmd /c "...\mvnw.cmd -B -ntp verify"` → **unit 106/106, integration 90/90, BUILD SUCCESS**
+- **Real dry run:** 828 selected; the approved 761-row preview reproduced exactly (761/761 rows, same identity outcome), plus 10 G4 and 57 discovered repos.
+- **Import:** 828 new, 0 failed, 4 skipped (401). Two reruns: 0 new, 0 changed. All integrity checks 0.
+- Report: `docs/reports/2026-12-01_hf_import.md`.
+- Free anonymous Hugging Face GETs only; no paid calls; nothing pushed.
+
 ## Current blockers (as of 2026-12-01, end of slice 1)
 - None for slice 2.
 - Not blocking: the Artificial Analysis Data Platform Terms PDF could not be machine-read (a manual read is only needed before any reuse decision).
 - Before any public release: review OpenRouter's data-reuse terms (DECISIONS #33).
 
 ## Next action
-- ⏸ Owner: approve G1-G3 (and decide G4) from `docs/reports/2026-12-01_hf_import_selection_report.md` §11. Then implement + re-verify the preview, then D-3 authorization, import, report → Phase 1 closed → push.
+- ⏸ Owner: approve the GitHub push of the Phase 1 commits (DECISIONS #52).
+- ⏸ Owner (whenever convenient): decide the Voxtral identity conflict (merge or reject).
+- Claude: write the Phase 2 plan (scheduled syncs, dashboards, freshness/growth views) for approval. No Phase 2 code before approval.

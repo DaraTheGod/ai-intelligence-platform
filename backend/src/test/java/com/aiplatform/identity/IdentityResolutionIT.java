@@ -49,6 +49,7 @@ public class IdentityResolutionIT {
 		r.add("app.sources.huggingface.organizations", () -> "Qwen,LiquidAI,mistralai,conflict");
 		r.add("app.sources.huggingface.pipeline-tags", () -> "text-generation");
 		r.add("app.sources.huggingface.import-approved", () -> "true");
+		r.add("app.sources.huggingface.min-downloads", () -> "0");   // identity rules only: no download threshold
 		r.add("app.http.initial-backoff", () -> "10ms");
 	}
 

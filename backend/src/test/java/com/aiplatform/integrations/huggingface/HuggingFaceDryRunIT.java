@@ -26,7 +26,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Hugging Face dry run against a FAKE Hub: counts per organization, derivatives excluded, nothing written. */
+/** Hugging Face dry run against a FAKE Hub: counts per organization, selection, derivatives excluded, nothing written. */
 @IntegrationTest
 class HuggingFaceDryRunIT {
 
@@ -91,9 +91,12 @@ class HuggingFaceDryRunIT {
 		assertThat(r.status()).isEqualTo(SyncStatus.SUCCEEDED);
 		JsonNode report = mapper.readTree(r.dryRunReport());
 		assertThat(report.path("organizations").path("Qwen").path("listed").asInt()).isEqualTo(4);
-		assertThat(report.path("organizations").path("Qwen").path("would_import").asInt()).isEqualTo(3);
+		assertThat(report.path("organizations").path("Qwen").path("selected").asInt()).isEqualTo(3);
 		assertThat(report.path("organizations").path("Qwen").path("excluded_derivatives").asInt()).isEqualTo(1);
-		assertThat(report.path("organizations").path("Qwen").path("licenses").path("apache-2.0").asInt()).isEqualTo(3);
+		assertThat(report.path("selected").asInt()).isEqualTo(3);
+		assertThat(report.path("excluded_derivatives").asInt()).isEqualTo(1);
+		assertThat(report.path("licenses").path("apache-2.0").asInt()).isEqualTo(3);
+		assertThat(report.path("selection_rule").path("min_downloads_last_30_days").asLong()).isEqualTo(5000);
 		assertThat(report.path("organizations").path("NoSuchOrg").path("listed").asInt()).isZero();
 		assertThat(runs.findItems(r.id())).extracting(SyncRunRepository.SyncRunItem::errorCode)
 			.contains("ORGANIZATION_HAS_NO_MATCHING_REPOS");
@@ -102,27 +105,20 @@ class HuggingFaceDryRunIT {
 	}
 
 	@Test
-	void downloadThresholdComparisonIsReportedButNothingIsStored() throws Exception {
-		// Real repos, with two download counts lowered (synthetic) so the thresholds differ.
+	void reposBelowTheDownloadThresholdAreNotSelected() throws Exception {
 		tools.jackson.databind.node.ArrayNode repos = (tools.jackson.databind.node.ArrayNode)
 				mapper.readTree(HuggingFaceNormalizerTest.fixture("list_qwen_text_generation.json"));
-		((tools.jackson.databind.node.ObjectNode) repos.get(1)).put("downloads", 7000);   // Qwen3-14B
-		((tools.jackson.databind.node.ObjectNode) repos.get(2)).put("downloads", 2000);   // Qwen3-0.6B
+		((tools.jackson.databind.node.ObjectNode) repos.get(1)).put("downloads", 4999);   // Qwen3-14B: just below
+		((tools.jackson.databind.node.ObjectNode) repos.get(2)).remove("downloads");     // Qwen3-0.6B: unknown
 		FAKE_HUB.stubFor(get(urlPathEqualTo("/api/models")).atPriority(1)
 			.withQueryParam("author", equalTo("Qwen")).withQueryParam("pipeline_tag", equalTo("text-generation"))
 			.willReturn(aResponse().withStatus(200).withHeader("Content-Type", "application/json").withBody(repos.toString())));
 
-		JsonNode t = mapper.readTree(run(true).dryRunReport()).path("download_thresholds");
+		JsonNode report = mapper.readTree(run(true).dryRunReport());
 
-		assertThat(t.path("no_threshold").path("eligible_repos").asInt()).isEqualTo(3);
-		assertThat(t.path(">=1000").path("eligible_repos").asInt()).isEqualTo(3);
-		assertThat(t.path(">=5000").path("eligible_repos").asInt()).isEqualTo(2);
-		assertThat(t.path(">=10000").path("eligible_repos").asInt()).isEqualTo(1);
-		assertThat(t.path(">=10000").path("retained_per_creator").path("Qwen").asInt()).isEqualTo(1);
-		assertThat(t.path(">=10000").path("new_huggingface_only_models").asInt()).isEqualTo(1);
-		assertThat(t.path(">=10000").path("excluded_derivatives_at_this_threshold").asInt()).isEqualTo(1);
-		assertThat(t.path(">=10000").path("availability").path("3_direct_provider_api").asString()).contains("not tracked");
-		assertThat(t.path(">=10000").path("availability").path("5_independently_benchmarked").asInt()).isZero();
+		assertThat(report.path("selected").asInt()).isEqualTo(1);
+		assertThat(report.path("not_selected").asInt()).isEqualTo(2);   // unknown downloads never count as enough
+		assertThat(report.path("selected_repos").get(0).path("repo").asString()).isEqualTo("Qwen/Qwen3-4B-Instruct-2507");
 		assertThat(jdbc.sql("SELECT count(*) FROM source_records").query(Integer.class).single()).isZero();
 	}
 

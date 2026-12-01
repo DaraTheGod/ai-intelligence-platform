@@ -118,6 +118,30 @@
 52. **GitHub:** push only after Phase 1 is fully closed.
 53. **Limits for this round:** decision documentation, read-only verification and the import preview only. No Hugging Face import, no database writes, no code or schema changes, no Phase 2, no push, no paid calls.
 
+## Owner direction (2026-12-01): continuous growth and delegated decisions
+54. **Never a static catalogue.** The platform must **continuously discover, update and expand itself**. No fixed number of models, providers, endpoints, creators or sources may be built in. Selection is by rules that are re-applied on every run, never by fixed lists. Consequences:
+    - scheduled synchronization (replaces manual-only P-8)
+    - automatic discovery of new creators/organizations (replaces the fixed 28-creator allow-list as the only path)
+    - new official sources added through the adapter design
+    - growth and freshness made visible
+55. **Delegated decision-making.** Claude reviews its own work and **makes technical and product-scope decisions itself**, consistent with the approved vision and decisions. It must not change scope back and forth, and records each decision with its reason here so the owner can overrule it. **The owner still decides:** money (paid calls, plans, purchases), credentials/accounts, legal/terms and anything public, actions outside the project (GitHub push, installs, admin changes), and changes to the product vision (three pillars, users, long-term goal).
+
+## Decided by Claude under #55 (2026-12-01): finishing the Hugging Face import (owner said "go")
+56. **Automatic creator discovery.** The 28 configured creators are a *seed*, not a limit. On every run, every Hugging Face creator that an OpenRouter model links to (`hugging_face_id`) is listed too, with the same pipeline tags and the same selection rule. Setting: `app.sources.huggingface.discover-linked-creators` (default true). *Reason:* #54. New creators appear automatically when OpenRouter adds their models, with no code or config change. *Effect on the first run:* 33 creators discovered, 57 extra repos selected (all by the ≥5,000-downloads rule).
+57. **G1–G4 implemented; one job instead of two.**
+    - **G1:** the D-2 selection (#48) is now a rule in code. A repo is kept when **any** of these holds:
+      - ≥ `min-downloads` (5,000, last 30 days)
+      - OpenRouter links it
+      - its creator is in `always-include-organizations` (aisingapore, SeaLLMs)
+      - **it was imported before**
+    - **The "imported before" rule is new.** *Reason:* without it, a repo whose downloads dip below 5,000 would drop out and come back, which breaks idempotency and the "not seen" status.
+    - **G2 + G3:** every OpenRouter-named repo that the listings did not return is fetched by id, whatever its creator or tag. A renamed repo answers with its new id; the old name is stored as "also known as".
+    - **G4:** OpenRouter-linked quantized/adapter/GGUF repos are **included** (P-11 still excludes all others), with variant type `weights_quantized` when quantized or GGUF. *Reason:* OpenRouter explicitly names them as the model's weights. Several are the creator's official release (e.g. DeepSeek-V3.1 in FP8).
+    - **Job merge:** the separate `linked-repos` job was removed; `huggingface:models` does everything, so the two jobs can no longer disagree (the cause of G2).
+    - **Dropped:** the download-threshold comparison report (`report-download-thresholds`), which D-2 has settled.
+58. **Hugging Face import (D-3) executed** after the real dry run reproduced the approved preview exactly (761/761 rows, same identity outcome for each). Report: `docs/reports/2026-12-01_hf_import.md`.
+59. **Clear marker for conflict models.** A repo named by several OpenRouter models gets a separate model with the `~hf` slug suffix (as other identity conflicts already do), not a bare number (`…-25072` reads like a version). Migration V9 renamed the one model created by the old rule (`mistralai/voxtral-small-24b-2507~hf`). The conflict itself stays for owner review.
+
 ## Decisions Claude must not make silently
 - Authentication provider and deployment model.
 - Whether user accounts are required in the first MVP.

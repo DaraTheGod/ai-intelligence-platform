@@ -1,7 +1,7 @@
 # Final Hugging Face import selection report (D-2 scope): for owner approval
 
 **Date:** 2026-12-01.
-**Status:** ⏸ **Import NOT authorized** (DECISIONS #49).
+**Status (updated):** ✅ G1–G4 implemented and the import done; see `2026-12-01_hf_import.md`. *(At the time of writing, the import was not authorized, DECISIONS #49.)*
 **Method: strictly read-only.**
 - The database was only read (`SELECT` in a read-only session). Nothing was written; the baseline is still 0 Hugging Face variants or identifiers and 601 models.
 - No code or schema was changed.

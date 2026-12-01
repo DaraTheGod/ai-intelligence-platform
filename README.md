@@ -106,7 +106,7 @@ java -jar target\platform-backend-0.0.1-SNAPSHOT.jar --spring.main.web-applicati
 ```
 - Add `--app.sync.cli-force=true` to refetch endpoint lists that are still fresh (less than 24 h old).
 - Order matters: `providers` → `models` → `endpoints`.
-- Hugging Face jobs: `huggingface:models` and `huggingface:linked-repos`. **Dry run only** until the owner approves an import scope (DECISIONS #45).
+- Hugging Face job: `huggingface:models`. Lists the seed creators, fetches every repo OpenRouter names, discovers their creators, then imports the repos that pass the selection rule (DECISIONS #56-57). Run it after `openrouter:models`. A real import also needs `--app.sources.huggingface.import-approved=true`; use `--app.sync.cli-dry-run=true` first to see what it would select.
 
 ### Use the API
 With the app running (`.\mvnw.cmd spring-boot:run` or `java -jar target\platform-backend-0.0.1-SNAPSHOT.jar`):

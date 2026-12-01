@@ -65,18 +65,23 @@ app:
       # Pause until the rate-limit window resets when fewer than this many requests remain.
       min-remaining: 20
       max-pause: 300s
-      # P-11 (DECISIONS #29): approved creator allow-list and pipeline tags. Names that do not exist
-      # show up in the dry-run report as "no matching repos".
+      # P-11 (DECISIONS #29): SEED creator list and approved pipeline tags. Names that do not exist show up in the
+      # dry-run report as "no matching repos". The list is a starting point, not a limit (see discover-linked-creators).
       organizations: [meta-llama, mistralai, Qwen, google, microsoft, deepseek-ai, nvidia, openai, ibm-granite,
                       allenai, CohereLabs, tiiuae, zai-org, moonshotai, MiniMaxAI, baidu, tencent, LiquidAI,
                       HuggingFaceTB, apple, inclusionAI, xai-org, ai21labs, stepfun-ai, internlm, 01-ai,
                       SeaLLMs, aisingapore]
       pipeline-tags: [text-generation, image-text-to-text]
+      # DECISIONS #56: every Hugging Face creator that an OpenRouter model links to is listed as well, on every run.
+      discover-linked-creators: true
+      # D-2 selection (DECISIONS #48). A repo is imported when ANY of these holds:
+      #   downloads in the last 30 days >= min-downloads (0 = no threshold) | OpenRouter links it |
+      #   its creator is in always-include-organizations | it was imported before (stays tracked).
+      # Downloads are used for this decision only and are never stored.
+      min-downloads: 5000
+      always-include-organizations: [aisingapore, SeaLLMs]
       # A REAL import runs only with this set to true, and only for the run the owner approved after the dry run.
       import-approved: false
-      # D-2 (DECISIONS #44): dry-run REPORT only. Compares scopes by downloads in the last 30 days.
-      # Not a filter; not stored; not a quality signal.
-      report-download-thresholds: [1000, 5000, 10000]
   identity:
     # P-12 rule 5 + D-1 (DECISIONS #43): Hugging Face author -> our organization slug, ONLY for relationships verified
     # with official evidence (see docs/reports/2026-12-01_creator_alias_verification.md). Unverified pairs stay unmapped.
