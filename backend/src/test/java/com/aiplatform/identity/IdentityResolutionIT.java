@@ -35,7 +35,7 @@ import org.springframework.test.context.DynamicPropertySource;
  * ORDER INDEPENDENCE, owner-confirmed merge and rejection.
  */
 @IntegrationTest
-class IdentityResolutionIT {
+public class IdentityResolutionIT {
 
 	static final WireMockServer FAKE = new WireMockServer(options().dynamicPort().bindAddress("127.0.0.1"));
 	static {
@@ -57,7 +57,7 @@ class IdentityResolutionIT {
 		FAKE.stop();
 	}
 
-	static String orModel(String id, String name, String hf) {
+	public static String orModel(String id, String name, String hf) {
 		return """
 				{"id":"%s","canonical_slug":"%s-20260101","name":"%s","description":"d","context_length":32768,
 				 "architecture":{"input_modalities":["text"],"output_modalities":["text"]},
@@ -65,7 +65,7 @@ class IdentityResolutionIT {
 				 "links":{"details":"/api/v1/models/%s-20260101/endpoints"}}""".formatted(id, id, name, hf, id);
 	}
 
-	static String hfRepo(String id, String tags) {
+	public static String hfRepo(String id, String tags) {
 		return """
 				{"id":"%s","cardData":{"license":"apache-2.0"},"tags":[%s],"pipeline_tag":"text-generation",
 				 "gated":false,"safetensors":{"total":1000000},"sha":"abc","createdAt":"2026-01-01T00:00:00.000Z",
@@ -107,7 +107,7 @@ class IdentityResolutionIT {
 		hf("conflict", hfRepo("conflict/model-x", ""));
 	}
 
-	static com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder json(String body) {
+	public static com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder json(String body) {
 		return aResponse().withStatus(200).withHeader("Content-Type", "application/json").withBody(body);
 	}
 
