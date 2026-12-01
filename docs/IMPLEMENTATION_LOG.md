@@ -4,7 +4,7 @@ Claude Code should update this file after every approved implementation task.
 
 ## Status
 - Phase: 1, Data Foundation (plan revision 2 approved 2026-12-01)
-- Implementation: slice 1 of 11 complete (project foundation)
+- Implementation: slices 1–2 of 11 complete (foundation, schema). Waiting at the ⏸ schema review.
 - Last updated: 2026-12-01
 
 ## Completed
@@ -100,10 +100,27 @@ Claude Code should update this file after every approved implementation task.
   - springdoc "enabled by default" info (intended for local use)
 - Owner-side observation, not changed: PostgreSQL `listen_addresses` exposes port 5432 on all interfaces.
 
+## 2026-12-01: Slice 2 complete (database schema). ⏸ Review stop
+- Migrations in `backend/src/main/resources/db/migration/`, every line commented:
+  - `V1__sources_and_sync_runs.sql`: `sources`, `sync_runs` (status, progress, counts; one active run per source+job via a partial unique index), `sync_run_items` (problems only), `set_updated_at()` trigger function
+  - `V2__organizations_and_providers.sql`: `organizations`, `providers`
+  - `V3__models_variants_lineage.sql`: `models` (own lowercase slug, `merged_into_model_id`, openness), `model_variants` (`variant_key`, license + origin, parameter count + origin, gated mode), `model_lineage` (no self-links; quantization is a variant, not lineage), `model_modalities` (controlled vocabulary + `derived_from`)
+  - `V4__external_ids_and_source_records.sql`: `external_ids` (exactly one target; unique per source+type+normalized id; match_method audit), `source_records` (SHA-256 hash; **DB-level P-3 checks: no `benchmarks` key, no `"artificial_analysis"` anywhere**)
+  - `V5__field_claims_and_identity.sql`: `field_claims` (JSON value, never JSON null; one current claim per subject+field+source+path; history via `superseded_at`), view `field_conflicts_v`, `identity_match_candidates` (ordered unique pair; rejected pairs remembered), `model_merge_log`
+  - `V6__endpoints_and_prices.sql`: `endpoints` (unique per access source + external model id + tag; `offering_variant`; raw provider name), `endpoint_prices` (unbounded NUMERIC = exact; raw string; `is_variable` for "-1"; tiers; one current price per endpoint+component+tier; history via `valid_to`)
+  - `V7__seed_sources.sql`: OpenRouter and Hugging Face (`review_required`, sync enabled); Artificial Analysis (`link_only`, sync disabled, and a CHECK makes enabling impossible)
+- Tests: `backend\mvnw.cmd -B -ntp verify`:
+  - unit **33/33 passed**
+  - integration **28/28 passed**: `SchemaMigrationIT` 3, `SchemaConstraintsIT` 22, `PlatformApplicationIT` 3
+  - **BUILD SUCCESS**
+- Dev database: the packaged app applied V1–V7 to `aiplatform` ("Successfully applied 7 migrations"). Verified 16 tables and 3 seeded sources with `psql`. App stopped afterwards.
+- Session note: the machine/session restarted mid-slice. PostgreSQL was restarted manually with `scripts/start-postgres.ps1 start` (approved method).
+- Review guide for the owner: `docs/SCHEMA_WALKTHROUGH.md`.
+
 ## Current blockers (as of 2026-12-01, end of slice 1)
 - None for slice 2.
 - Not blocking: the Artificial Analysis Data Platform Terms PDF could not be machine-read (a manual read is only needed before any reuse decision).
 - Before any public release: review OpenRouter's data-reuse terms (DECISIONS #33).
 
 ## Next action
-Slice 2: database schema migrations V1–V7 + `MigrationIT`, then a ⏸ review stop with the owner (schema walkthrough in `psql`).
+⏸ **Owner review of the slice 2 schema** (`docs/SCHEMA_WALKTHROUGH.md`). Slice 3 (sync engine) starts only after the owner approves.
