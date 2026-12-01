@@ -4,7 +4,7 @@ Claude Code should update this file after every approved implementation task.
 
 ## Status
 - Phase: 1, Data Foundation (plan revision 2 approved 2026-12-01)
-- Implementation: slices 1–2 of 11 complete (foundation, schema). Waiting at the ⏸ schema review.
+- Implementation: slices 1–3 of 11 complete (foundation, schema, sync engine). Schema approved.
 - Last updated: 2026-12-01
 
 ## Completed
@@ -127,10 +127,43 @@ Claude Code should update this file after every approved implementation task.
   - test-only credential `test-admin-password-not-a-secret` is intentional and not a secret
   - commit email is a GitHub no-reply address; commits carry `Co-Authored-By: Claude` trailers
 
+## 2026-12-01: Owner approvals; first push blocked by tool permission
+- Schema approved; base/instruct = separate models + lineage (DECISIONS #35–39).
+- Pre-push checks passed:
+  - clean tree; `main` → `origin`
+  - 58 tracked files, with only the two `.env.example` placeholder templates
+  - the `Co-Authored-By:` trailer parses as a valid Git trailer
+- `git push -u origin main` was **denied by the Claude Code auto-mode safety classifier**. Not retried or worked around. The owner can run the push personally (see report).
+
+## 2026-12-01: Slice 3 complete (sync engine; no real data fetched)
+- `common/http`:
+  - `HttpProperties` (timeouts 5 s/30 s, generic User-Agent, 3 retries, 1 s backoff ±20%, max server-requested wait 60 s)
+  - `HttpClientConfig` (RestClient factory on the JDK HttpClient)
+  - `RateLimitHeaders` (Retry-After seconds/date; OpenRouter `X-RateLimit-Reset` epoch ms/s; Hugging Face `RateLimit: "api";r=..;t=..`)
+  - `RetryingHttpExecutor`: retries 429/5xx/timeouts; no retry on other 4xx or malformed JSON; gives up if the server asks to wait longer than 60 s
+  - `ExternalCallException`: safe code, status and message only
+- `common/json/CanonicalJson`: sorted-key canonical JSON + SHA-256 fingerprint
+- `common/time/ClockConfig`: injectable UTC clock
+- `sources/`:
+  - `PayloadSanitizer`: removes `benchmarks` / `artificial_analysis` at any depth (P-3)
+  - `SourceRecordWriter`: the only path to `source_records`; always sanitizes; INSERTED/UPDATED/UNCHANGED by fingerprint
+  - `ClaimWriter`: field claims with history; unchanged = no write; a value disappearing closes the claim
+  - `SyncJob`, `SyncContext` (live progress and counts, item problems, dry-run report, cancel check)
+  - `SyncOrchestrator`: background execution; refuses unknown/disabled sources (Artificial Analysis) and second active runs; final status succeeded / partially_succeeded / failed / cancelled
+  - `StaleRunRecovery`: marks runs interrupted by a stopped app as failed at startup
+  - `SyncExecutorConfig`: bounded pool of 2 threads, queue of 10
+- **Deviation from plan, documented:** the planned `SyncLock` (PostgreSQL advisory lock) was not needed. The partial unique index `ux_sync_runs_one_active` already guarantees one active run per (source, job), and it survives restarts.
+- **Bug found by tests and fixed:** the JVM and PostgreSQL clocks can differ by milliseconds, which could make `finished_at` earlier than `started_at` and violate `ck_sync_runs_time_order`. The finish time now uses `GREATEST(now, started_at)`.
+- Tests:
+  - new unit tests: `PayloadSanitizerTest` 3, `CanonicalJsonTest` 4, `RateLimitHeadersTest` 6, `RetryingHttpExecutorTest` 10 (WireMock: backoff 1/2/4 s, Retry-After, give-up on a 3600 s wait, 404 no retry, real read timeouts, malformed JSON, User-Agent, jitter bounds)
+  - new integration tests: `SourceRecordWriterIT` 3, `ClaimWriterIT` 4, `SyncOrchestratorIT` 8
+  - `cmd /c "...\mvnw.cmd -B -ntp verify"` → exit code 0, **unit 56/56, integration 43/43, BUILD SUCCESS**. Three consistent runs.
+- Test-tooling note: PowerShell can report exit code 255 when Maven writes warnings to stderr, even when the build succeeds. The reliable check is to run through `cmd` with a log file and read the exit code and `BUILD SUCCESS`.
+
 ## Current blockers (as of 2026-12-01, end of slice 1)
 - None for slice 2.
 - Not blocking: the Artificial Analysis Data Platform Terms PDF could not be machine-read (a manual read is only needed before any reuse decision).
 - Before any public release: review OpenRouter's data-reuse terms (DECISIONS #33).
 
 ## Next action
-⏸ **Owner review of the slice 2 schema** (`docs/SCHEMA_WALKTHROUGH.md`). Slice 3 (sync engine) starts only after the owner approves.
+Slice 4: OpenRouter providers + models jobs (fixtures only in tests; no real calls until the slice 5 review stop).

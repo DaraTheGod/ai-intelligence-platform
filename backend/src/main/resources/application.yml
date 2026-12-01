@@ -39,6 +39,17 @@ management:
       show-details: never
 
 app:
+  http:
+    connect-timeout: 5s
+    read-timeout: 30s
+    user-agent: "ai-intelligence-platform/0.1 (local dev)"   # generic: no personal data
+    max-retries: 3
+    initial-backoff: 1s
+    jitter: 0.2
+    max-retry-wait: 60s
+  sync:
+    # Background threads for sync jobs. Only one run per (source, job) at a time (database rule).
+    executor-threads: 2
   admin:
     username: ${ADMIN_USERNAME:admin}
     password: ${ADMIN_PASSWORD:}
