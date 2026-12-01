@@ -117,6 +117,16 @@ Claude Code should update this file after every approved implementation task.
 - Session note: the machine/session restarted mid-slice. PostgreSQL was restarted manually with `scripts/start-postgres.ps1 start` (approved method).
 - Review guide for the owner: `docs/SCHEMA_WALKTHROUGH.md`.
 
+## 2026-12-01: GitHub remote prepared (no push)
+- Owner supplied a private repository. Added `origin` = `https://github.com/DaraTheGod/ai-intelligence-platform.git`. GitHub was not contacted. No upstream tracking. **Nothing pushed**: the first push needs explicit owner approval.
+- Pre-push verification:
+  - branch `main`; 3 commits (`e348a2e`, `195682c`, `76af1f4`); clean working tree
+  - `.env` never committed on any branch
+  - all 63 file versions in history scanned: the owner's `DB_PASSWORD` and `ADMIN_PASSWORD` were found 0 times; 0 matches for OpenRouter/OpenAI/HF/AWS/GitHub token patterns or private keys
+  - the only non-empty `*PASSWORD=` line is the original placeholder `templates/.env.example: DATABASE_PASSWORD=replace_me`
+  - test-only credential `test-admin-password-not-a-secret` is intentional and not a secret
+  - commit email is a GitHub no-reply address; commits carry `Co-Authored-By: Claude` trailers
+
 ## Current blockers (as of 2026-12-01, end of slice 1)
 - None for slice 2.
 - Not blocking: the Artificial Analysis Data Platform Terms PDF could not be machine-read (a manual read is only needed before any reuse decision).
