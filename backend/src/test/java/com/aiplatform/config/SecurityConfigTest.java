@@ -17,13 +17,18 @@ import org.springframework.test.web.servlet.MockMvc;
  * Unit-level web test (no database): checks the access rules in {@link SecurityConfig}.
  * No controllers exist yet, so an allowed request ends in 404 and a blocked one in 401/403.
  */
-@WebMvcTest
+@WebMvcTest(controllers = SecurityConfigTest.NoRoutes.class)   // access rules only: no real controllers or database
 @Import(SecurityConfig.class)
 @EnableConfigurationProperties(AdminProperties.class)
 @TestPropertySource(properties = {
 		"app.admin.username=test-admin",
 		"app.admin.password=test-admin-password-not-a-secret" })
 class SecurityConfigTest {
+
+	/** An empty controller, so the test exercises only the security rules. */
+	@org.springframework.web.bind.annotation.RestController
+	static class NoRoutes {
+	}
 
 	@Autowired
 	MockMvc mvc;

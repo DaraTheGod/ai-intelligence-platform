@@ -4,7 +4,7 @@ Claude Code should update this file after every approved implementation task.
 
 ## Status
 - Phase: 1, Data Foundation (plan revision 2 approved 2026-12-01)
-- Implementation: slices 1–8 of 11 complete (+ P-14). Waiting at the slice 8 review stop (Hugging Face import approval). The real OpenRouter catalogue is imported in the dev database (601 models, 1,536 endpoints). Hugging Face: client and dry run only.
+- Implementation: slices 1–11 complete (+ P-14). Phase 1 review written; Hugging Face import waits for the owner's scope decision. The real OpenRouter catalogue is imported in the dev database (601 models, 1,536 endpoints). Hugging Face: client and dry run only.
 - Last updated: 2026-12-01
 
 ## Completed
@@ -326,11 +326,31 @@ Claude Code should update this file after every approved implementation task.
 - Owner decisions open: D-1 (14 creator name pairs), D-2 (import scope: all / popularity floor / linked only), D-3 (approve the import). Report: `docs/reports/2026-12-01_huggingface_dry_run.md`.
 - Planning deliverables for DECISIONS #42 (owner review, no implementation): `docs/AA_GAP_ANALYSIS.md` (based on Artificial Analysis's public pages read as a human reference, ~1 Dec 2026), `docs/ROADMAP_REVISED.md`.
 
+## 2026-12-01: Owner round 6 (D-1..D-4) + slices 9-11 + Phase 1 review
+- Decisions recorded (DECISIONS #43-47). `ROADMAP_REVISED.md` approved as the working roadmap; `ROADMAP.md` marked superseded.
+- **D-1 aliases:** checked 14 Hugging Face organization profiles (official API) against OpenRouter's own creator names and explicit links. Rule: HF-verified org + matching official name + explicit links. **Mapped only deepseek-ai→deepseek and perplexity-ai→perplexity**; all others stay unmapped (`IdentityPropertiesBindingIT`).
+- **D-2 threshold dry run** (real, anonymous; nothing written):
+  - ≥1k: 1,157 eligible / 1,061 new
+  - ≥5k: 617 / 521
+  - ≥10k: 490 / 401 (vs 2,284 / 2,185 with no threshold)
+  - Southeast Asian creators drop to 0 at ≥5k/10k.
+  - The five availability categories are reported separately.
+  - `downloads` (last 30 days) used for the report only and stripped before any storage.
+  - Report: `docs/reports/2026-12-01_hf_thresholds_and_aliases.md`.
+- **Slice 9 (read API):** models (filters, sort, paging, routers excluded by default), detail with identifiers and attribution, variants, lineage, endpoints with exact prices as text, provenance + conflicts, organizations, providers, endpoints, price history, sources; 308 redirect for merged models.
+- **Slice 10 (admin API):** sources, jobs, start (202) / list / detail / items / cancel runs, identity candidates confirm/reject. Error envelope `{code,message,requestId}` with `X-Request-Id`.
+- **Slice 11 (docs):** API_DESIGN rewritten to match the implementation; DATA_DICTIONARY added; ARCHITECTURE/DATABASE_DESIGN notes; README API usage; `docs/reports/PHASE_1_REVIEW.md`.
+- Test fix: `SecurityConfigTest` now scoped to an empty controller (it tests access rules only).
+- Tests: `cmd /c "...\mvnw.cmd -B -ntp verify"` → exit code 0, **unit 106/106, integration 88/88, BUILD SUCCESS**.
+- Real-app smoke test on the dev database: 592 models (routers excluded), 40 embedding models, sources listed, 400 on bad size, admin 401 without login and OK with login. App stopped.
+- PostgreSQL was restarted manually (crash recovery completed normally).
+- Not done by instruction: Hugging Face import, Phase 2, paid calls, GitHub push.
+
 ## Current blockers (as of 2026-12-01, end of slice 1)
 - None for slice 2.
 - Not blocking: the Artificial Analysis Data Platform Terms PDF could not be machine-read (a manual read is only needed before any reuse decision).
 - Before any public release: review OpenRouter's data-reuse terms (DECISIONS #33).
 
 ## Next action
-- ⏸ Owner: decisions D-1/D-2/D-3 on the Hugging Face import; review `AA_GAP_ANALYSIS.md` and `ROADMAP_REVISED.md`.
-- After approval: approved Hugging Face import + report; then slices 9 (read API), 10 (admin API), 11 (docs) → ⏸ Phase 1 review.
+- ⏸ Owner: D-2 final Hugging Face import scope + D-3 approval (see `docs/reports/2026-12-01_hf_thresholds_and_aliases.md`). Then: import exactly that scope, report, identity review → Phase 1 closed.
+- Phase 2 only after explicit owner approval (DECISIONS #46).

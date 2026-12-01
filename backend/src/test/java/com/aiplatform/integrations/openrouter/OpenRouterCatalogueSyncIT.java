@@ -38,7 +38,7 @@ import tools.jackson.databind.node.ObjectNode;
  * samples (fixtures/openrouter). No real network call is made; the first real run is the slice 5 review stop.
  */
 @IntegrationTest
-class OpenRouterCatalogueSyncIT {
+public class OpenRouterCatalogueSyncIT {
 
 	static final WireMockServer FAKE_OPENROUTER = new WireMockServer(options().dynamicPort().bindAddress("127.0.0.1"));
 	static {
@@ -87,13 +87,13 @@ class OpenRouterCatalogueSyncIT {
 
 	// ------------------------------------------------------------------ helpers
 
-	static String fixture(String name) throws IOException {
+	public static String fixture(String name) throws IOException {
 		try (InputStream in = OpenRouterCatalogueSyncIT.class.getResourceAsStream("/fixtures/openrouter/" + name)) {
 			return new String(in.readAllBytes(), StandardCharsets.UTF_8);
 		}
 	}
 
-	static com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder json(String body) {
+	public static com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder json(String body) {
 		return aResponse().withStatus(200).withHeader("Content-Type", "application/json").withBody(body);
 	}
 

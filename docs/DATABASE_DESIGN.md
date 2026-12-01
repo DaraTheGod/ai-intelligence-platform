@@ -1,5 +1,7 @@
 # Database Design — Conceptual Schema
 
+> **Implemented schema:** see `DATA_DICTIONARY.md` and migrations V1–V8 (Phase 1). This file is the original concept and is kept for history.
+
 This is a starting domain model, not a final SQL migration. Claude should review relationships, constraints, indexes, and naming before implementing.
 
 ## 1. Catalogue

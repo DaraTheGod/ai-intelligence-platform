@@ -106,6 +106,16 @@ java -jar target\platform-backend-0.0.1-SNAPSHOT.jar --spring.main.web-applicati
 ```
 - Add `--app.sync.cli-force=true` to refetch endpoint lists that are still fresh (less than 24 h old).
 - Order matters: `providers` → `models` → `endpoints`.
+- Hugging Face jobs: `huggingface:models` and `huggingface:linked-repos`. **Dry run only** until the owner approves an import scope (DECISIONS #45).
+
+### Use the API
+With the app running (`.\mvnw.cmd spring-boot:run` or `java -jar target\platform-backend-0.0.1-SNAPSHOT.jar`):
+- Browse everything in Swagger UI: http://127.0.0.1:8080/swagger-ui.html
+- Examples:
+  - `GET /api/v1/models?q=qwen&outputModality=text&sort=context`
+  - `GET /api/v1/models/{id}/endpoints` (exact prices as text)
+  - `GET /api/v1/models/{id}/provenance`
+- Admin (login from `.env`): start/cancel syncs, watch runs, decide identity candidates. See `docs/API_DESIGN.md`.
 - Artificial Analysis is refused by design (link-only, P-3).
 
 ## 6. Important rules

@@ -1,5 +1,11 @@
 # System Architecture
 
+> **Phase 1 as built (2026-12-01):**
+> - One Spring Boot 4.1 / Java 21 application with modules `common`, `config`, `sources` (sync engine), `catalogue` (data + read API), `identity` (P-12 rules, candidates, merges) and `integrations` (OpenRouter, Hugging Face).
+> - Native PostgreSQL 18; Flyway V1–V8; no Docker.
+> - Jobs run in a bounded background pool, or via the command-line runner.
+> - The Python evaluation service and the Next.js frontend are not built yet (Phases 2–4 of `ROADMAP_REVISED.md`).
+
 ## 1. Architectural approach
 
 Begin with a **modular monolith** for the main application, plus a Python evaluation service when evaluation libraries justify a separate runtime.
