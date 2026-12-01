@@ -385,12 +385,19 @@ Claude Code should update this file after every approved implementation task.
 - Report: `docs/reports/2026-12-01_hf_import.md`.
 - Free anonymous Hugging Face GETs only; no paid calls; nothing pushed.
 
+## 2026-12-01: Owner decisions after the import
+- Voxtral identity conflict merged (DECISIONS #60):
+  - confirmed through `POST /api/v1/admin/identity-candidates/{id}/confirm`
+  - the `-stt` follow-up suggestion rejected (kept separate)
+  - follow-up HF syncs: 1 change, then 0
+- Active models: 1,233 (1,234 rows; 1 merged and redirecting).
+- UI direction recorded (#61): clean, explore-style, easy to use; mock-ups first in the Phase 2 plan.
+- GitHub push approved by the owner (#52).
+
 ## Current blockers (as of 2026-12-01, end of slice 1)
 - None for slice 2.
 - Not blocking: the Artificial Analysis Data Platform Terms PDF could not be machine-read (a manual read is only needed before any reuse decision).
 - Before any public release: review OpenRouter's data-reuse terms (DECISIONS #33).
 
 ## Next action
-- ⏸ Owner: approve the GitHub push of the Phase 1 commits (DECISIONS #52).
-- ⏸ Owner (whenever convenient): decide the Voxtral identity conflict (merge or reject).
 - Claude: write the Phase 2 plan (scheduled syncs, dashboards, freshness/growth views) for approval. No Phase 2 code before approval.

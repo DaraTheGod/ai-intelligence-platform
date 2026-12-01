@@ -142,6 +142,21 @@
 58. **Hugging Face import (D-3) executed** after the real dry run reproduced the approved preview exactly (761/761 rows, same identity outcome for each). Report: `docs/reports/2026-12-01_hf_import.md`.
 59. **Clear marker for conflict models.** A repo named by several OpenRouter models gets a separate model with the `~hf` slug suffix (as other identity conflicts already do), not a bare number (`…-25072` reads like a version). Migration V9 renamed the one model created by the old rule (`mistralai/voxtral-small-24b-2507~hf`). The conflict itself stays for owner review.
 
+## Owner decisions (2026-12-01, after the Hugging Face import)
+60. **Voxtral merged** (owner: "merge").
+    - The Hugging Face repo `mistralai/Voxtral-Small-24B-2507` now belongs to the main OpenRouter model `mistralai/voxtral-small-24b-2507`. This was done through the admin API, so it is logged in `model_merge_log`, and the old `~hf` slug redirects.
+    - The `-stt` model (OpenRouter's separate speech-to-text listing) stays its own model; that suggestion was recorded as "rejected / keep separate".
+    - Follow-up syncs: the first made 1 change (the main model's openness became open weights), the second 0.
+61. **UI direction: clean and easy to use, "like explore".** The web app (Phase 2+) is an explore-style experience:
+    - a search box first
+    - simple filters
+    - a clear list or cards of models with the key facts (creator, price, context, open weights, license)
+    - one click to the details, and side-by-side comparison
+    - little clutter, and plain words instead of jargon
+    - works on a phone
+    The Phase 2 plan shows mock-ups of the main screens for approval before any UI code. The platform's own design, not a copy of another site.
+    *Also:* the owner pushed (approved) the Phase 1 commits to GitHub (#52).
+
 ## Decisions Claude must not make silently
 - Authentication provider and deployment model.
 - Whether user accounts are required in the first MVP.
