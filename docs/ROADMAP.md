@@ -1,5 +1,8 @@
 # Development Roadmap
 
+> **Superseded as the working roadmap on 2026-12-01 by [`ROADMAP_REVISED.md`](ROADMAP_REVISED.md) (DECISIONS #46).** Kept for history.
+
+
 ## Phase 0 — Product and technical validation
 Deliverables:
 - Review this specification.

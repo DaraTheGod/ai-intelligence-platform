@@ -74,9 +74,15 @@ app:
       pipeline-tags: [text-generation, image-text-to-text]
       # A REAL import runs only with this set to true, and only for the run the owner approved after the dry run.
       import-approved: false
+      # D-2 (DECISIONS #44): dry-run REPORT only. Compares scopes by downloads in the last 30 days.
+      # Not a filter; not stored; not a quality signal.
+      report-download-thresholds: [1000, 5000, 10000]
   identity:
-    # P-12 rule 5: owner-approved creator mappings (Hugging Face author -> our organization slug). Empty until approved.
-    organization-aliases: {}
+    # P-12 rule 5 + D-1 (DECISIONS #43): Hugging Face author -> our organization slug, ONLY for relationships verified
+    # with official evidence (see docs/reports/2026-12-01_creator_alias_verification.md). Unverified pairs stay unmapped.
+    organization-aliases:
+      "[deepseek-ai]": deepseek
+      "[perplexity-ai]": perplexity
   sync:
     # Background threads for sync jobs. Only one run per (source, job) at a time (database rule).
     executor-threads: 2

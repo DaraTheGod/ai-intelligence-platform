@@ -37,7 +37,12 @@ public record HuggingFaceProperties(
 		@NotNull Duration maxPause,
 		@NotEmpty List<String> organizations,
 		@NotEmpty List<String> pipelineTags,
-		boolean importApproved) {
+		boolean importApproved,
+		List<Long> reportDownloadThresholds) {
+
+	public HuggingFaceProperties {
+		reportDownloadThresholds = reportDownloadThresholds == null ? List.of() : List.copyOf(reportDownloadThresholds);
+	}
 
 	public boolean hasToken() {
 		return token != null && !token.isBlank();

@@ -37,9 +37,13 @@ import tools.jackson.databind.JsonNode;
 @Component
 public class HuggingFaceClient {
 
-	/** Fields requested per repo. Each was verified to work on 2026-12-01. */
+	/**
+	 * Fields requested per repo. Each was verified to work on 2026-12-01. "downloads" = downloads in the last
+	 * 30 days (huggingface_hub ModelInfo); it is used only for the owner's threshold comparison (DECISIONS #44)
+	 * and is removed before anything is stored (it changes daily and is not a quality signal).
+	 */
 	static final List<String> EXPAND = List.of("cardData", "safetensors", "tags", "pipeline_tag", "gated",
-			"createdAt", "lastModified", "sha");
+			"createdAt", "lastModified", "sha", "downloads");
 
 	private static final Logger log = LoggerFactory.getLogger(HuggingFaceClient.class);
 	private static final Pattern NEXT_LINK = Pattern.compile("<([^>]+)>\\s*;\\s*rel=\"?next\"?");

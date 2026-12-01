@@ -102,6 +102,38 @@ class HuggingFaceDryRunIT {
 	}
 
 	@Test
+	void downloadThresholdComparisonIsReportedButNothingIsStored() throws Exception {
+		// Real repos, with two download counts lowered (synthetic) so the thresholds differ.
+		tools.jackson.databind.node.ArrayNode repos = (tools.jackson.databind.node.ArrayNode)
+				mapper.readTree(HuggingFaceNormalizerTest.fixture("list_qwen_text_generation.json"));
+		((tools.jackson.databind.node.ObjectNode) repos.get(1)).put("downloads", 7000);   // Qwen3-14B
+		((tools.jackson.databind.node.ObjectNode) repos.get(2)).put("downloads", 2000);   // Qwen3-0.6B
+		FAKE_HUB.stubFor(get(urlPathEqualTo("/api/models")).atPriority(1)
+			.withQueryParam("author", equalTo("Qwen")).withQueryParam("pipeline_tag", equalTo("text-generation"))
+			.willReturn(aResponse().withStatus(200).withHeader("Content-Type", "application/json").withBody(repos.toString())));
+
+		JsonNode t = mapper.readTree(run(true).dryRunReport()).path("download_thresholds");
+
+		assertThat(t.path("no_threshold").path("eligible_repos").asInt()).isEqualTo(3);
+		assertThat(t.path(">=1000").path("eligible_repos").asInt()).isEqualTo(3);
+		assertThat(t.path(">=5000").path("eligible_repos").asInt()).isEqualTo(2);
+		assertThat(t.path(">=10000").path("eligible_repos").asInt()).isEqualTo(1);
+		assertThat(t.path(">=10000").path("retained_per_creator").path("Qwen").asInt()).isEqualTo(1);
+		assertThat(t.path(">=10000").path("new_huggingface_only_models").asInt()).isEqualTo(1);
+		assertThat(t.path(">=10000").path("excluded_derivatives_at_this_threshold").asInt()).isEqualTo(1);
+		assertThat(t.path(">=10000").path("availability").path("3_direct_provider_api").asString()).contains("not tracked");
+		assertThat(t.path(">=10000").path("availability").path("5_independently_benchmarked").asInt()).isZero();
+		assertThat(jdbc.sql("SELECT count(*) FROM source_records").query(Integer.class).single()).isZero();
+	}
+
+	@Test
+	void downloadCountersAreNeverStored() {
+		JsonNode stripped = HuggingFaceRepoImporter.withoutVolatileFields(
+				mapper.readTree("{\"id\":\"a/b\",\"downloads\":5,\"likes\":2,\"downloadsAllTime\":9,\"sha\":\"x\"}"));
+		assertThat(stripped.toString()).isEqualTo("{\"id\":\"a/b\",\"sha\":\"x\"}");
+	}
+
+	@Test
 	void realImportIsRefusedWithoutTheOwnersApprovalFlag() throws Exception {
 		SyncRun r = run(false);
 

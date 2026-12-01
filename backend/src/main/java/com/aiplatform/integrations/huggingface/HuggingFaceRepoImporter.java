@@ -104,8 +104,8 @@ public class HuggingFaceRepoImporter {
 	public WriteOutcome store(SyncContext ctx, HfRepo r, JsonNode json, UUID openRouter, Instant now,
 			Set<UUID> seenVariants, Map<String, UUID> modelOfRepo, List<String> alsoKnownAs) {
 		StoredRecord rec = records.upsert(new SourceRecordInput(ctx.sourceId(), RECORD_TYPE, r.repoId(),
-				client.repoApiUrl(r.repoId()), json, now, r.lastModified(), HuggingFaceNormalizer.NORMALIZATION_VERSION,
-				ctx.runId()));
+				client.repoApiUrl(r.repoId()), withoutVolatileFields(json), now, r.lastModified(),
+				HuggingFaceNormalizer.NORMALIZATION_VERSION, ctx.runId()));
 
 		Upserted org = catalogue.ensureOrganization(identityProps.organizationSlugForHfAuthor(r.author()));
 		catalogue.ensureExternalId(ctx.sourceId(), "hf_author", r.author(), new Target(TargetKind.ORGANIZATION, org.id()),
@@ -192,6 +192,22 @@ public class HuggingFaceRepoImporter {
 					ctx.sourceId(), recordId, "$." + f.getValue(), now)));
 		}
 		return changed;
+	}
+
+	/** Popularity counters change daily and are not stored (DECISIONS #44); without this every rerun would look "changed". */
+	static final List<String> VOLATILE_FIELDS = List.of("downloads", "downloadsAllTime", "likes", "trendingScore");
+
+	static JsonNode withoutVolatileFields(JsonNode json) {
+		JsonNode copy = json.deepCopy();
+		if (copy instanceof tools.jackson.databind.node.ObjectNode o) {
+			VOLATILE_FIELDS.forEach(o::remove);
+		}
+		return copy;
+	}
+
+	/** Read-only: the model the identity rules would place this repo in (null = a new model). */
+	public UUID previewModel(UUID huggingFace, UUID openRouter, String repoId) {
+		return identity.forHuggingFace(huggingFace, openRouter, repoId, List.of()).modelId();
 	}
 
 	private static boolean isChange(WriteOutcome o) {

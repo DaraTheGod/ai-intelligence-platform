@@ -1,6 +1,6 @@
 # Revised six-phase roadmap (proposal)
 
-**Status:** for owner review (DECISIONS #42). It does **not** replace `ROADMAP.md` until you approve it. Phase 2 does not start without your approval.
+**Status:** ✅ **Approved 2026-12-01 as the working roadmap** (DECISIONS #46). Phase 1 remains the current priority. **Phase 2 does not start without explicit owner approval.** Paid activities need separate budget approval.
 **Prepared:** 2026-12-01, from the Phase 1 work so far and `AA_GAP_ANALYSIS.md`.
 
 **What changed vs. the original roadmap:**

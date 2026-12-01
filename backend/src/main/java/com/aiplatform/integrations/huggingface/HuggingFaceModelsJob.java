@@ -48,10 +48,12 @@ public class HuggingFaceModelsJob implements SyncJob {
 	private final SourceRepository sources;
 	private final TransactionTemplate tx;
 	private final Clock clock;
+	private final org.springframework.jdbc.core.simple.JdbcClient jdbc;
 
 	public HuggingFaceModelsJob(HuggingFaceClient client, HuggingFaceProperties props, HuggingFaceRepoImporter importer,
 			CatalogueWriteRepository catalogue, CandidateService candidates, SourceRepository sources,
-			TransactionTemplate tx, Clock clock) {
+			TransactionTemplate tx, Clock clock, org.springframework.jdbc.core.simple.JdbcClient jdbc) {
+		this.jdbc = jdbc;
 		this.client = client;
 		this.props = props;
 		this.importer = importer;
@@ -75,6 +77,11 @@ public class HuggingFaceModelsJob implements SyncJob {
 	private record Listed(String org, HfRepo repo, JsonNode json) {
 	}
 
+	/** What the dry run learned about one repo (kept in memory only). */
+	private record DryItem(String org, String repoId, boolean derivative, Long downloads,
+			HuggingFaceRepoImporter.Preview preview, UUID matchedModel, String openness) {
+	}
+
 	@Override
 	public void run(SyncContext ctx) {
 		if (!ctx.dryRun() && !props.importApproved()) {
@@ -89,6 +96,7 @@ public class HuggingFaceModelsJob implements SyncJob {
 		List<String> conflicts = new ArrayList<>();
 		List<String> matchedToOpenRouter = new ArrayList<>();
 		List<Listed> toImport = new ArrayList<>();
+		List<DryItem> dryItems = new ArrayList<>();
 		Set<String> failedOrgs = new HashSet<>();
 		int excluded = 0;
 		int listed = 0;
@@ -116,6 +124,9 @@ public class HuggingFaceModelsJob implements SyncJob {
 						HfRepo repo = HuggingFaceNormalizer.parse(r);
 						if (repo.isExcludedDerivative()) {
 							orgExcluded++;
+							if (ctx.dryRun()) {
+								dryItems.add(new DryItem(org, repo.repoId(), true, repo.downloadsLast30Days(), null, null, repo.opennessStatus()));
+							}
 							continue;
 						}
 						orgImport++;
@@ -123,6 +134,8 @@ public class HuggingFaceModelsJob implements SyncJob {
 						toImport.add(new Listed(org, repo, r));
 						if (ctx.dryRun()) {
 							HuggingFaceRepoImporter.Preview p = importer.preview(ctx.sourceId(), openRouter, repo.repoId());
+							dryItems.add(new DryItem(org, repo.repoId(), false, repo.downloadsLast30Days(), p,
+									importer.previewModel(ctx.sourceId(), openRouter, repo.repoId()), repo.opennessStatus()));
 							identityPreview.merge(p.name().toLowerCase(Locale.ROOT), 1, Integer::sum);
 							identityTotals.merge(p.name().toLowerCase(Locale.ROOT), 1, Integer::sum);
 							if (p == HuggingFaceRepoImporter.Preview.CONFLICT_REVIEW) {
@@ -170,10 +183,61 @@ public class HuggingFaceModelsJob implements SyncJob {
 			conflicts.forEach(conflictList::add);
 			var matched = report.putArray("matched_to_openrouter_models");
 			matchedToOpenRouter.forEach(matched::add);
+			report.set("download_thresholds", thresholdReport(dryItems));
 			ctx.dryRunReport(CanonicalJson.toCanonicalString(report));
 			return;
 		}
 		importRepos(ctx, toImport, failedOrgs, excluded, openRouter);
+	}
+
+	/**
+	 * D-2 comparison (DECISIONS #44): for each threshold on downloads in the last 30 days, what the import scope
+	 * would contain, and five SEPARATE availability facts. Downloads are not a quality or availability signal.
+	 */
+	private ObjectNode thresholdReport(List<DryItem> items) {
+		ObjectNode out = JsonNodeFactory.instance.objectNode();
+		out.put("note", "Thresholds use Hugging Face 'downloads' = downloads in the last 30 days. Report only: not a filter, "
+				+ "not stored, not a measure of quality or of API availability.");
+		out.put("downloads_unknown", items.stream().filter(i -> !i.derivative() && i.downloads() == null).count());
+		Map<UUID, Integer> endpointCache = new java.util.HashMap<>();
+		List<Long> thresholds = new ArrayList<>();
+		thresholds.add(0L);   // baseline = the approved policy without a threshold
+		thresholds.addAll(props.reportDownloadThresholds());
+		for (Long t : thresholds) {
+			List<DryItem> kept = items.stream()
+				.filter(i -> !i.derivative() && i.downloads() != null && i.downloads() >= t || (t == 0 && !i.derivative()))
+				.toList();
+			ObjectNode o = out.putObject(t == 0 ? "no_threshold" : ">=" + t);
+			o.put("eligible_repos", kept.size());
+			ObjectNode perCreator = o.putObject("retained_per_creator");
+			for (String org : props.organizations()) {
+				perCreator.put(org, kept.stream().filter(i -> i.org().equals(org)).count());
+			}
+			List<DryItem> linked = kept.stream().filter(i -> i.preview() == HuggingFaceRepoImporter.Preview.EXPLICIT_REFERENCE
+					|| i.preview() == HuggingFaceRepoImporter.Preview.EXACT_SLUG || i.preview() == HuggingFaceRepoImporter.Preview.ALREADY_LINKED).toList();
+			o.put("linked_to_existing_openrouter_models", linked.size());
+			o.put("new_huggingface_only_models", kept.stream().filter(i -> i.preview() == HuggingFaceRepoImporter.Preview.NEW_MODEL).count());
+			o.put("conflicts_for_manual_review", kept.stream().filter(i -> i.preview() == HuggingFaceRepoImporter.Preview.CONFLICT_REVIEW).count());
+			o.put("excluded_derivatives_at_this_threshold", items.stream()
+				.filter(i -> i.derivative() && (t == 0 || (i.downloads() != null && i.downloads() >= t))).count());
+
+			ObjectNode a = o.putObject("availability");
+			a.put("1_huggingface_repo_available", kept.size());
+			a.put("2_openrouter_inference_available", linked.stream().filter(i -> i.matchedModel() != null
+					&& endpointCache.computeIfAbsent(i.matchedModel(), this::listedEndpoints) > 0).count());
+			a.put("3_direct_provider_api", "not tracked in Phase 1 (no direct-provider source yet)");
+			a.put("4_local_deployment_possible_public_weights", kept.stream().filter(i -> "open_weights".equals(i.openness())).count());
+			a.put("4_local_deployment_possible_gated_weights", kept.stream().filter(i -> "open_weights_gated".equals(i.openness())).count());
+			a.put("4_note", "Weights downloadable; NOT tested on any hardware");
+			a.put("5_independently_benchmarked", 0);
+			a.put("5_note", "No benchmark results exist in Phase 1");
+		}
+		return out;
+	}
+
+	private int listedEndpoints(UUID modelId) {
+		return jdbc.sql("SELECT count(*) FROM endpoints WHERE model_id = ? AND listing_status = 'listed'")
+			.param(modelId).query(Integer.class).single();
 	}
 
 	private void importRepos(SyncContext ctx, List<Listed> repos, Set<String> failedOrgs, int excluded, UUID openRouter) {

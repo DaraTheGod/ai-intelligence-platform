@@ -81,6 +81,24 @@
 41. **Phase 1 scope stays as approved.** Continue with slice 7. Phase 2 must not start, and existing decisions must not change, without owner approval.
 42. **Required before Phase 1 finishes (for owner review):** a complete *Artificial Analysis-inspired feature gap analysis* and a *revised six-phase implementation roadmap*. They must cover automated data sources, synchronization, benchmark evaluations, performance testing, intelligence scoring, historical data and dashboard updates. Planning documents only; no implementation.
 
+## Approved by the product owner: round 6 (2026-12-01)
+43. **D-1 Creator aliases: verify before mapping.**
+    - Each proposed alias is mapped only if official evidence (Hugging Face organization profile or another reliable official source) confirms it, with the source link recorded.
+    - Unverified or uncertain pairs stay unmapped, including the 3 uncertain ones (recursive/RecursiveSI, meta/meta-models, baseten/baselabs) unless reliable evidence confirms them.
+    - No organization merges based on similar names alone. Explicit repo↔model links work independently of aliases.
+44. **D-2 Import scope: compare download thresholds first.**
+    - A read-only dry run reports thresholds ≥1,000, ≥5,000 and ≥10,000 downloads. For each: eligible repos, retained per creator, linked to OpenRouter models, new Hugging Face-only models, conflicts/manual review, and derivatives excluded.
+    - The report distinguishes: (1) Hugging Face repo availability, (2) OpenRouter inference availability, (3) direct-provider API availability, (4) local deployment possibility, (5) independently benchmarked.
+    - **Downloads are not proof of quality or API availability.** The creator allow-list and derivative exclusions stay unchanged.
+45. **D-3 Import: wait for the owner's review.** No Hugging Face records are imported and no dry-run results are written into catalogue tables. After the owner approves a final scope, import exactly that scope and report counts, identity outcomes, conflicts, integrity and idempotency.
+46. **D-4 Revised roadmap approved** as the working roadmap (`ROADMAP_REVISED.md`).
+    - Phase 1 stays the priority: finish it and its final review.
+    - **Phase 2 does not start without explicit approval.**
+    - All paid activity needs separate explicit budget approval.
+    - Keep the three pillars and the extensibility for additional official sources and inference providers.
+    - Phase 1 boundaries are unchanged; no premature Phase 2 features.
+47. **Execution limits for this round:** no Hugging Face import, no Phase 2, no paid calls or purchases, **no push to GitHub**, no scope expansion without asking.
+
 ## Decisions Claude must not make silently
 - Authentication provider and deployment model.
 - Whether user accounts are required in the first MVP.

@@ -28,7 +28,8 @@ public final class HuggingFaceNormalizer {
 	public record HfRepo(String repoId, String author, String pipelineTag, String libraryName,
 			String licenseValue, String licenseName, String licenseLink, String licenseOrigin,
 			Long parameterCount, String gatedMode, List<String> languages, List<String> tags,
-			List<BaseModelRef> baseModels, String sha, Instant createdAt, Instant lastModified) {
+			List<BaseModelRef> baseModels, String sha, Instant createdAt, Instant lastModified,
+			Long downloadsLast30Days) {
 
 		/** P-11: quantized and adapter repos are derivatives, left for the Local AI Lab phase. */
 		public boolean isExcludedDerivative() {
@@ -82,7 +83,8 @@ public final class HuggingFaceNormalizer {
 		return new HfRepo(id, id.substring(0, id.indexOf('/')), text(repo.path("pipeline_tag")),
 				text(card.path("library_name")), license, text(card.path("license_name")), text(card.path("license_link")),
 				origin, params, gated(repo.path("gated")), strings(card.path("language")), tags, baseModels(tags, card),
-				text(repo.path("sha")), instant(repo.path("createdAt")), instant(repo.path("lastModified")));
+				text(repo.path("sha")), instant(repo.path("createdAt")), instant(repo.path("lastModified")),
+				repo.path("downloads").isIntegralNumber() ? repo.path("downloads").asLong() : null);
 	}
 
 	/** HF "gated": false → none; "auto"/"manual" → same; anything else → unknown (null). */
