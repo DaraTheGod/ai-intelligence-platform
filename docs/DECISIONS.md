@@ -103,3 +103,4 @@
 - **P-5 First evaluation framework.** Inspect AI for Phase 4. Ragas for the RAG module, lm-eval for vLLM. DeepEval is not used initially.
 - **P-9 Background jobs.** A PostgreSQL-backed job table (no Redis or broker) when Phase 4 needs it. Phase 1 uses an in-process background executor.
 - P-11, P-12 and P-13 are approved: see items 29–31.
+- **P-14 Time-of-day price tiers (proposed 2026-12-01, from the first real sync).** Migration V8 adds a nullable `endpoint_prices.tier_conditions` JSONB column (original `utc_start`/`utc_end`/`utc_days` values, uninterpreted) and includes it in the one-current-price rule. 31 such tiers currently stay only in the raw records. See `docs/reports/2026-12-01_openrouter_first_sync.md` §6.

@@ -1,0 +1,29 @@
+{
+ "id": "inclusionAI/LingSante-3.1-air-VL",
+ "author": "inclusionAI",
+ "cardData": {
+  "license": "mit",
+  "pipeline_tag": "image-text-to-text"
+ },
+ "createdAt": "2026-11-19T04:31:06.000Z",
+ "gated": false,
+ "lastModified": "2026-11-22T17:03:07.000Z",
+ "pipeline_tag": "image-text-to-text",
+ "safetensors": {
+  "parameters": {
+   "F32": 164960,
+   "BF16": 124848295536
+  },
+  "total": 124848460496
+ },
+ "sha": "1f398c937d6069994a156689636832c47d8c09be",
+ "tags": [
+  "safetensors",
+  "bailing_moe_v3_vl",
+  "image-text-to-text",
+  "conversational",
+  "custom_code",
+  "license:mit",
+  "region:us"
+ ]
+}

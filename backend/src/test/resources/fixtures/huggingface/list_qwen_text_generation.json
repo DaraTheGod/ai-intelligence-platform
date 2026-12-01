@@ -1,0 +1,146 @@
+[
+ {
+  "_id": "6891e3bb084ce75acffb033d",
+  "id": "Qwen/Qwen3-4B-Instruct-2507",
+  "cardData": {
+   "library_name": "transformers",
+   "license": "apache-2.0",
+   "license_link": "https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507/blob/main/LICENSE",
+   "pipeline_tag": "text-generation"
+  },
+  "gated": false,
+  "lastModified": "2025-09-17T06:56:53.000Z",
+  "sha": "cdbee75f17c01a7cc42f958dc650907174af0554",
+  "safetensors": {
+   "parameters": {
+    "BF16": 4022468096
+   },
+   "total": 4022468096
+  },
+  "tags": [
+   "transformers",
+   "safetensors",
+   "qwen3",
+   "text-generation",
+   "conversational",
+   "arxiv:2505.09388",
+   "license:apache-2.0",
+   "eval-results",
+   "text-generation-inference",
+   "endpoints_compatible",
+   "region:us",
+   "deploy:sagemaker",
+   "deploy:azure"
+  ],
+  "pipeline_tag": "text-generation",
+  "createdAt": "2025-08-05T10:58:03.000Z"
+ },
+ {
+  "_id": "680da7b53a9818192728e751",
+  "id": "Qwen/Qwen3-14B",
+  "cardData": {
+   "library_name": "transformers",
+   "license": "apache-2.0",
+   "license_link": "https://huggingface.co/Qwen/Qwen3-14B/blob/main/LICENSE",
+   "pipeline_tag": "text-generation",
+   "base_model": [
+    "Qwen/Qwen3-14B-Base"
+   ]
+  },
+  "gated": false,
+  "lastModified": "2025-07-26T03:49:23.000Z",
+  "sha": "40c069824f4251a91eefaf281ebe4c544efd3e18",
+  "safetensors": {
+   "parameters": {
+    "BF16": 14768307200
+   },
+   "total": 14768307200
+  },
+  "tags": [
+   "transformers",
+   "safetensors",
+   "qwen3",
+   "text-generation",
+   "conversational",
+   "arxiv:2309.00071",
+   "arxiv:2505.09388",
+   "base_model:Qwen/Qwen3-14B-Base",
+   "base_model:finetune:Qwen/Qwen3-14B-Base",
+   "license:apache-2.0",
+   "text-generation-inference",
+   "endpoints_compatible",
+   "deploy:sagemaker",
+   "deploy:azure",
+   "region:us"
+  ],
+  "pipeline_tag": "text-generation",
+  "createdAt": "2025-04-27T03:42:45.000Z"
+ },
+ {
+  "_id": "680da718233834890aa01f51",
+  "id": "Qwen/Qwen3-0.6B",
+  "cardData": {
+   "library_name": "transformers",
+   "license": "apache-2.0",
+   "license_link": "https://huggingface.co/Qwen/Qwen3-0.6B/blob/main/LICENSE",
+   "pipeline_tag": "text-generation",
+   "base_model": [
+    "Qwen/Qwen3-0.6B-Base"
+   ]
+  },
+  "gated": false,
+  "lastModified": "2025-07-26T03:46:27.000Z",
+  "sha": "c1899de289a04d12100db370d81485cdf75e47ca",
+  "safetensors": {
+   "parameters": {
+    "BF16": 751632384
+   },
+   "total": 751632384
+  },
+  "tags": [
+   "transformers",
+   "safetensors",
+   "qwen3",
+   "text-generation",
+   "conversational",
+   "arxiv:2505.09388",
+   "base_model:Qwen/Qwen3-0.6B-Base",
+   "base_model:finetune:Qwen/Qwen3-0.6B-Base",
+   "license:apache-2.0",
+   "text-generation-inference",
+   "endpoints_compatible",
+   "deploy:sagemaker",
+   "deploy:azure",
+   "region:us"
+  ],
+  "pipeline_tag": "text-generation",
+  "createdAt": "2025-04-27T03:40:08.000Z"
+ },
+ {
+  "_id": "6a7d8038d813eea1a14a8db4",
+  "id": "Qwen/Qwen3-TEST-GGUF",
+  "cardData": {
+   "base_model": [
+    "Qwen/Qwen3.8-27B"
+   ],
+   "license": "apache-2.0",
+   "tags": [
+    "unsloth",
+    "qwen"
+   ]
+  },
+  "tags": [
+   "gguf",
+   "qwen3_5",
+   "unsloth",
+   "qwen",
+   "base_model:Qwen/Qwen3.8-27B",
+   "base_model:quantized:Qwen/Qwen3.8-27B",
+   "license:apache-2.0",
+   "endpoints_compatible",
+   "region:us",
+   "imatrix",
+   "conversational"
+  ]
+ }
+]

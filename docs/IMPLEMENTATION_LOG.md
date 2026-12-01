@@ -4,7 +4,7 @@ Claude Code should update this file after every approved implementation task.
 
 ## Status
 - Phase: 1, Data Foundation (plan revision 2 approved 2026-12-01)
-- Implementation: slices 1–5 of 11 complete (foundation, schema, sync engine, OpenRouter providers/models/endpoints). No real catalogue data imported yet; waiting at the slice 5 review stop.
+- Implementation: slices 1–6 of 11 complete. The real OpenRouter catalogue is imported in the dev database (601 models, 1,536 endpoints). Hugging Face: client and dry run only.
 - Last updated: 2026-12-01
 
 ## Completed
@@ -228,10 +228,45 @@ Claude Code should update this file after every approved implementation task.
   - `cmd /c "...\mvnw.cmd -B -ntp verify"` → exit code 0, **unit 83/83, integration 62/62, BUILD SUCCESS**
   - CLI smoke test (no network): `--app.sync.cli-jobs=artificial_analysis:models` → `REFUSED: Syncing is not enabled for source 'artificial_analysis'`, exit code 1, as designed
 
+## 2026-12-01: ⏸ Slice 5 review stop: FIRST REAL OPENROUTER SYNC (owner said "go")
+- Full report: `docs/reports/2026-12-01_openrouter_first_sync.md`.
+- Dry run (2 anonymous GETs, nothing written): 124 providers; 734 entries (587 models, 119 offerings, 28 aliases); 9 routers.
+- Real run: providers 124 new; models 733 new + 1 skipped alias (target not listed); endpoints 601/601 addresses fetched in 11:04 with **0 failures**.
+- Stored: 601 models, 124 providers, 1,536 endpoints (100% provider-matched), 7,528 exact price rows.
+- **All 10 integrity checks = 0.** No Artificial Analysis data, no live figures, no duplicate current prices, amounts equal the raw text.
+- Rerun: 0 new rows; 1 real upstream change captured with history (`z-ai/glm-5` added `logprobs`); 0 endpoint requests (fresh).
+- No paid calls possible: no OpenRouter key in `.env` or code; GET-only clients.
+- **Finding:** 31 time-of-day price tiers (`utc_start`/`utc_end`/`utc_days`) are not stored as rows (no schema column), but are kept in the raw records. Proposal P-14 (V8) awaits owner approval.
+
+## 2026-12-01: Slice 6 complete (Hugging Face client + dry run; NO import possible yet)
+- `integrations/huggingface/`:
+  - `HuggingFaceProperties`: approved allow-list of 28 organizations and pipeline tags `text-generation`, `image-text-to-text` (P-11); optional `HF_TOKEN` (header only, redacted in `toString`)
+  - `HuggingFaceClient`:
+    - list by author + pipeline tag with only the verified `expand[]` fields
+    - cursor pagination via the `Link` header, **only followed if it stays on the configured host and `/api/models` path**
+    - pauses when the `RateLimit` remaining count is low (bounded)
+    - repo-id validation before `getModel`
+  - `HuggingFaceNormalizer`:
+    - license with origin (`cardData` → `license:` tag), custom license name/link
+    - `safetensors.total` parameters; gated mode → openness (observed, not inferred from the license)
+    - languages (string or list); `base_model` relations from tags and cardData
+    - derivative exclusion (quantized/adapter/gguf); documented pipeline-tag → modality mapping
+  - `HuggingFaceModelsJob`: **dry run only**, reporting per-organization listed / would_import / excluded / licenses and flagging organizations with no matching repos. A real run is refused with `NOT_ALLOWED_YET` until slice 7 (identity rules) and the owner's approval of real dry-run counts (DECISIONS #29).
+- `SyncExceptions.SyncPreconditionException`: deliberate refusals are reported as a clear failure, not an "unexpected error" with a stack trace.
+- `HttpClientConfig.externalRestClientFactory` made public (used by tests across packages).
+- Fixtures (`fixtures/huggingface/`, from real anonymous samples; `downloads` removed): `list_qwen_text_generation.json` (3 real repos + 1 GGUF derivative), `model_inclusionai.json`.
+- Tests:
+  - new unit tests: `HuggingFaceNormalizerTest` 9, `HuggingFaceClientTest` 7
+  - new integration test `HuggingFaceDryRunIT` 2
+  - `cmd /c "...\mvnw.cmd -B -ntp verify"` → exit code 0, **unit 99/99, integration 64/64, BUILD SUCCESS**
+- No real Hugging Face request was made in this slice.
+
 ## Current blockers (as of 2026-12-01, end of slice 1)
 - None for slice 2.
 - Not blocking: the Artificial Analysis Data Platform Terms PDF could not be machine-read (a manual read is only needed before any reuse decision).
 - Before any public release: review OpenRouter's data-reuse terms (DECISIONS #33).
 
 ## Next action
-⏸ **Slice 5 review stop:** with the owner, do the first REAL anonymous, free OpenRouter sync (dry run first, then the real run of providers → models → endpoints ≈ 12–15 min), then review the results together. Slice 6 (Hugging Face) follows after approval.
+- Owner decision: P-14 (time-of-day price tiers, V8).
+- Slice 7: identity resolution (P-12 rules, lineage, candidates, merges, field precedence) and the Hugging Face write path (fixtures only).
+- Then the ⏸ slice 8 review stop: real Hugging Face dry run, owner approves counts, real import, candidate review.

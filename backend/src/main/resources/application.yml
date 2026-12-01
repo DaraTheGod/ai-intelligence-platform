@@ -56,6 +56,22 @@ app:
       endpoints-request-interval: 1s
       # Endpoint lists fetched within this period are not fetched again unless the run is "forced".
       endpoints-stale-after: 24h
+    huggingface:
+      base-url: https://huggingface.co/api
+      # Optional free read token (raises rate limits). Blank = anonymous. Never logged.
+      token: ${HF_TOKEN:}
+      page-size: 1000
+      max-pages: 20
+      # Pause until the rate-limit window resets when fewer than this many requests remain.
+      min-remaining: 20
+      max-pause: 300s
+      # P-11 (DECISIONS #29): approved creator allow-list and pipeline tags. Names that do not exist
+      # show up in the dry-run report as "no matching repos".
+      organizations: [meta-llama, mistralai, Qwen, google, microsoft, deepseek-ai, nvidia, openai, ibm-granite,
+                      allenai, CohereLabs, tiiuae, zai-org, moonshotai, MiniMaxAI, baidu, tencent, LiquidAI,
+                      HuggingFaceTB, apple, inclusionAI, xai-org, ai21labs, stepfun-ai, internlm, 01-ai,
+                      SeaLLMs, aisingapore]
+      pipeline-tags: [text-generation, image-text-to-text]
   sync:
     # Background threads for sync jobs. Only one run per (source, job) at a time (database rule).
     executor-threads: 2

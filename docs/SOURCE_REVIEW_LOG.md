@@ -55,6 +55,8 @@ Review status of this log: **Phase 0 desk review, 2026-12-01.** Pages were read 
 - Aliases (`~…`) carry `alias_target` as an object `{name, slug}`.
 - Each endpoint entry states its own `model_id`, `provider_name`, `tag` (e.g. `<provider>/<quantization>`), `quantization`, `pricing`, limits, `status` (an integer with undocumented meaning, stored raw), and live `uptime_*`, `latency_*` and `throughput_*` figures. **The live figures are not stored in Phase 1.**
 - Pricing keys seen in model objects: prompt, completion, image, audio, input_audio_cache, web_search, internal_reasoning, input_cache_read, input_cache_write, input_cache_write_1h, image_token, image_output, audio_output, request, overrides (tiers by `min_prompt_tokens`). Endpoint entries add `discount` (a number).
+- **`pricing.overrides` has two kinds of tiers (first real sync):** 166 by `min_prompt_tokens`, and 31 by time of day (`utc_start`, `utc_end`, sometimes `utc_days`; e.g. `{"utc_start":0,"utc_end":1400,...}`). The meaning of the values (e.g. HHMM) is not documented in what was reviewed. Proposal P-14.
+- Endpoint lists can be empty (all 9 routers and some media/preview models), and an endpoint can state a `model_id` different from the list it appears in.
 - **Units:** only prompt and completion (USD per token) and request (per request) are documented. All other components are stored with unit `unknown`.
 
 ### Hugging Face list API (verified by anonymous GET, 2026-12-01)

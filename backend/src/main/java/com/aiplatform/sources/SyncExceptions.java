@@ -34,6 +34,13 @@ public final class SyncExceptions {
 		}
 	}
 
+	/** Thrown inside a job when a deliberate precondition is not met; the run ends 'failed' with this message. */
+	public static class SyncPreconditionException extends RuntimeException {
+		public SyncPreconditionException(String message) {
+			super(message);
+		}
+	}
+
 	/** Thrown inside a job when the owner asked to cancel; the run ends as 'cancelled'. */
 	public static class SyncCancelledException extends RuntimeException {
 		public SyncCancelledException() {

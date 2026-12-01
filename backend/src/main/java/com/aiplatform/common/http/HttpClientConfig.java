@@ -23,7 +23,7 @@ public class HttpClientConfig {
 	}
 
 	@Bean
-	ExternalRestClientFactory externalRestClientFactory(HttpProperties props) {
+	public ExternalRestClientFactory externalRestClientFactory(HttpProperties props) {
 		HttpClient jdkClient = HttpClient.newBuilder()
 			.connectTimeout(props.connectTimeout())
 			.followRedirects(HttpClient.Redirect.NORMAL)

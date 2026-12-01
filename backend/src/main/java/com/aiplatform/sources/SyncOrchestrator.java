@@ -106,6 +106,10 @@ public class SyncOrchestrator {
 			runs.finish(runId, SyncStatus.CANCELLED, "Cancelled by owner request");
 			log.info("Sync run {} cancelled: {}", runId, name);
 		}
+		catch (SyncExceptions.SyncPreconditionException e) {
+			runs.finish(runId, SyncStatus.FAILED, "NOT_ALLOWED_YET: " + e.getMessage());
+			log.info("Sync run {} refused by its precondition: {}: {}", runId, name, e.getMessage());
+		}
 		catch (ExternalCallException e) {
 			runs.finish(runId, SyncStatus.FAILED, e.errorCode() + ": " + e.getMessage());
 			log.warn("Sync run {} failed: {}: {}", runId, name, e.getMessage());
